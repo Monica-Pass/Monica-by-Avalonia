@@ -106,7 +106,7 @@
                           HorizontalScrollBarVisibility="Disabled"
                           HorizontalContentAlignment="Stretch"
                           ClipToBounds="True">
-                <StackPanel x:Name="SyncPageContainer" Spacing="14" MaxWidth="1100" HorizontalAlignment="Left" Margin="24,18,24,20">
+                <StackPanel x:Name="SyncPageContainer" Spacing="14" MaxWidth="1100" HorizontalAlignment="Stretch" Margin="24,18,24,20">
                     <sync:SyncPageHostView x:Name="SyncPageHost" />
                 </StackPanel>
             </ScrollViewer>
