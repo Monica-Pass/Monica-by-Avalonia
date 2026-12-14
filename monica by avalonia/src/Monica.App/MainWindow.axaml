@@ -13,14 +13,15 @@
         x:Name="Root"
         Title="Monica"
         Icon="/Assets/AppIcon.ico"
-        Width="1000"
-        Height="650"
-        MinWidth="800"
-        MinHeight="500"
+        Width="1160"
+        Height="740"
+        MinWidth="840"
+        MinHeight="540"
+        TextOptions.TextRenderingMode="Antialias"
+        Background="{DynamicResource WindowBaseBackgroundBrush}"
         KeyDown="MainWindow_OnKeyDown">
 
-
-    <Grid Background="{DynamicResource LayerFillColorDefaultBrush}">
+    <Grid Background="{DynamicResource WindowBaseBackgroundBrush}">
         <Grid>
             <unlock:UnlockViewHost IsVisible="{Binding !IsUnlocked}" />
 
@@ -33,29 +34,43 @@
             </ContentControl>
         </Grid>
 
-        <Border Grid.RowSpan="2"
-                IsVisible="{Binding IsPrivacyScreenVisible}"
-                Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+        <Border IsVisible="{Binding IsPrivacyScreenVisible}"
+                Background="{DynamicResource OverlayFillColorDefaultBrush}"
+                BackdropEffect="{DynamicResource MonicaMaterialBackdropOverlay}"
+                BackdropEffectBoundsSource="Layout"
+                BackdropEffectCache="Retained"
                 HorizontalAlignment="Stretch"
                 VerticalAlignment="Stretch">
-            <StackPanel HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        Spacing="14">
-                <Border Width="56"
-                        Height="56"
-                        CornerRadius="12"
-                        Background="{DynamicResource AccentFillColorDefaultBrush}">
-                    <ic:FluentIcon Icon="LockClosed"
-                                   FontSize="28"
-                                   Foreground="{DynamicResource MonicaAvatarForegroundBrush}"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center" />
-                </Border>
-                <TextBlock Text="Monica"
-                           FontSize="24"
-                           FontWeight="SemiBold"
-                           HorizontalAlignment="Center" />
-            </StackPanel>
+            <Border Padding="36,28"
+                    CornerRadius="{DynamicResource RadiusDialog}"
+                    Background="{DynamicResource MonicaGlassElevatedBrush}"
+                    BorderBrush="{DynamicResource MonicaGlassBorderBrush}"
+                    BorderThickness="1"
+                    BackdropEffect="{DynamicResource MonicaMaterialBackdropCard}"
+                    BackdropEffectBoundsSource="Layout"
+                    BackdropEffectCache="Retained"
+                    Effect="{DynamicResource MonicaCardShadowEffect}"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <StackPanel HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Spacing="14">
+                    <Border Width="52"
+                            Height="52"
+                            CornerRadius="12"
+                            Background="{DynamicResource AccentFillColorDefaultBrush}">
+                        <ic:FluentIcon Icon="LockClosed"
+                                       FontSize="26"
+                                       Foreground="{DynamicResource MonicaAvatarForegroundBrush}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="Monica"
+                               FontSize="20"
+                               FontWeight="SemiBold"
+                               HorizontalAlignment="Center" />
+                </StackPanel>
+            </Border>
         </Border>
     </Grid>
 </Window>

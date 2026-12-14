@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 env:
   DOTNET_VERSION: 10.0.x
@@ -32,28 +32,15 @@ jobs:
           - os: windows-latest
             rid: win-x64
             mode: jit
-          # NativeAOT remains experimental; release workflows default to JIT.
-          - os: windows-latest
-            rid: win-x64
-            mode: aot
           - os: ubuntu-latest
             rid: linux-x64
             mode: jit
-          - os: ubuntu-latest
-            rid: linux-x64
-            mode: aot
           - os: macos-15-intel
             rid: osx-x64
             mode: jit
-          - os: macos-15-intel
-            rid: osx-x64
-            mode: aot
           - os: macos-15
             rid: osx-arm64
             mode: jit
-          - os: macos-15
-            rid: osx-arm64
-            mode: aot
 
     steps:
       - name: Checkout

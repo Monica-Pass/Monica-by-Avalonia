@@ -29,10 +29,10 @@
     <Setter Property="Background" Value="{DynamicResource LayerFillColorDefaultBrush}" />
 </Style>
 <Style Selector="Border.walletIdentitySurface">
-    <Setter Property="Padding" Value="22" />
-    <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorSecondaryBrush}" />
+    <Setter Property="Padding" Value="20" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusControl}" />
+    <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
     <Setter Property="BorderThickness" Value="1" />
 </Style>
 <Style Selector="Border.walletRiskZone">

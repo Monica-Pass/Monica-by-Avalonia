@@ -11,8 +11,11 @@
         ShowInTaskbar="False"
         Topmost="True"
         CanResize="False"
+        TextOptions.TextRenderingMode="Antialias"
         Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
-    <Border BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+    <Border CornerRadius="8"
+            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
             BorderThickness="1"
             Padding="12">
         <StackPanel Spacing="8">

@@ -68,7 +68,7 @@ public partial class UnlockedShellView : UserControl
         }
 
         _workspaceScaffoldInitialized = true;
-        _workspaceScaffold = new Grid { Margin = new Thickness(16) };
+        _workspaceScaffold = new Grid();
         _workspaceScaffold.Children.Add(_workspaceHost);
         Content = _workspaceScaffold;
         Dispatcher.UIThread.Post(InitializeDeferredShellChrome, DispatcherPriority.SystemIdle);

@@ -238,7 +238,7 @@ public sealed class DesktopSettingsUiTests
             Dispatcher.UIThread.RunJobs();
 
             var combos = view.GetVisualDescendants().OfType<ComboBox>().ToArray();
-            Assert.Equal(3, combos.Length);
+            Assert.Equal(4, combos.Length);
             AssertCombosRenderSelection(combos, viewModel);
 
             foreach (var language in new[] { "zh-CN", "en-US", "system" })

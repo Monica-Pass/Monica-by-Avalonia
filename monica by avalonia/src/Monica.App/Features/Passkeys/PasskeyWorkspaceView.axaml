@@ -4,39 +4,41 @@
              x:Class="Monica.App.Features.Passkeys.PasskeyWorkspaceView"
              x:Name="PasskeyWorkspaceRoot"
              x:DataType="vm:PasskeyWorkspaceViewModel">
-    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="{DynamicResource SpacingSmall}">
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpacingMedium}">
-            <StackPanel>
-                <TextBlock Classes="workspacePageTitle" Text="{Binding L[Passkeys]}" />
-                <TextBlock Text="{Binding CountText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+    <Grid RowDefinitions="Auto,*">
+        <Border BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Padding="20,12">
+            <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpacingMedium}">
+                    <StackPanel>
+                        <TextBlock Classes="workspacePageTitle" Text="{Binding L[Passkeys]}" />
+                        <TextBlock Text="{Binding CountText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   AutomationProperties.LiveSetting="Polite" />
+                    </StackPanel>
+                    <Button Grid.Column="1" x:Name="PasskeyRefreshButton" Classes="workspaceCommand"
+                            Command="{Binding RefreshCommand}" Content="{Binding L.Refresh}"
+                            AutomationProperties.Name="{Binding L.Refresh}" VerticalAlignment="Center" />
+                </Grid>
+                <TextBlock Text="{Binding L[PasskeyManagementHint]}" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpacingSmall}" MaxWidth="460" HorizontalAlignment="Left">
+                    <TextBox x:Name="PasskeySearchBox" Width="340" Text="{Binding SearchText}"
+                             PlaceholderText="{Binding L[PasskeySearchHint]}" AutomationProperties.Name="{Binding L[PasskeySearchHint]}" />
+                    <Button Grid.Column="1" Classes="workspaceCommand" Command="{Binding ClearSearchCommand}"
+                            Content="{Binding L.ClearSearch}" AutomationProperties.Name="{Binding L.ClearSearch}" />
+                </Grid>
+                <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+                <TextBlock x:Name="PasskeyErrorText" Text="{Binding ErrorText}" IsVisible="{Binding HasError}"
+                           TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
                            AutomationProperties.LiveSetting="Polite" />
             </StackPanel>
-            <Button Grid.Column="1" x:Name="PasskeyRefreshButton" Classes="workspaceCommand"
-                    Command="{Binding RefreshCommand}" Content="{Binding L.Refresh}"
-                    AutomationProperties.Name="{Binding L.Refresh}" />
-        </Grid>
-        <TextBlock Grid.Row="1" Text="{Binding L[PasskeyManagementHint]}" TextWrapping="Wrap"
-                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-        <StackPanel Grid.Row="2" Spacing="{DynamicResource SpacingSmall}">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpacingSmall}">
-                <TextBox x:Name="PasskeySearchBox" Text="{Binding SearchText}"
-                         PlaceholderText="{Binding L[PasskeySearchHint]}" AutomationProperties.Name="{Binding L[PasskeySearchHint]}" />
-                <Button Grid.Column="1" Classes="workspaceCommand" Command="{Binding ClearSearchCommand}"
-                        Content="{Binding L.ClearSearch}" AutomationProperties.Name="{Binding L.ClearSearch}" />
-            </Grid>
-            <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
-            <TextBlock x:Name="PasskeyErrorText" Text="{Binding ErrorText}" IsVisible="{Binding HasError}"
-                       TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                       AutomationProperties.LiveSetting="Polite" />
-        </StackPanel>
-        <Grid x:Name="PasskeyMasterDetailGrid" Grid.Row="3" ColumnDefinitions="*,*" MinWidth="0">
-            <Border x:Name="PasskeyListRegion" Padding="{DynamicResource PaddingPane}" ClipToBounds="True">
+        </Border>
+        <Grid x:Name="PasskeyMasterDetailGrid" Grid.Row="1" ColumnDefinitions="320,*" MinWidth="0">
+            <Border x:Name="PasskeyListRegion" Background="{DynamicResource LayerFillColorSubtleBrush}" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,1,0" Padding="0" ClipToBounds="True">
                 <Grid>
-                    <ListBox x:Name="PasskeyList" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
+                    <ListBox x:Name="PasskeyList" Classes="workspaceList" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
                              HorizontalAlignment="Stretch" AutomationProperties.Name="{Binding L[Passkeys]}">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:PasskeyListItem">
-                                <StackPanel Margin="{DynamicResource PaddingListRow}">
+                                <StackPanel Margin="16,10">
                                     <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{Binding UserName}" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{Binding OwnerText}" FontSize="{DynamicResource FontSizeMeta}"
@@ -46,11 +48,11 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
                     <TextBlock Text="{Binding EmptyText}" IsVisible="{Binding IsEmpty}" TextWrapping="Wrap"
-                               Margin="{DynamicResource PaddingSection}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Margin="16,16" HorizontalAlignment="Left" VerticalAlignment="Top"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 </Grid>
             </Border>
-            <Border x:Name="PasskeyDetailRegion" Grid.Column="1" Classes="workspaceDetail" MinWidth="0">
+            <Border x:Name="PasskeyDetailRegion" Grid.Column="1" Classes="workspaceDetail" Padding="24,16" MinWidth="0">
                 <ScrollViewer>
                     <Grid>
                         <StackPanel IsVisible="{Binding HasSelection}" Spacing="{DynamicResource SpacingMedium}">

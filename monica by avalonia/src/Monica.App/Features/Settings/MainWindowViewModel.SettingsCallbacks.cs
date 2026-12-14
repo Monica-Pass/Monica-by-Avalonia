@@ -66,8 +66,25 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        ApplyTheme(value);
+        ApplyTheme(value, SettingsAccentPreset, SettingsEnableMaterialEffects);
         UpdateSettings(settings => settings.Theme = value);
+    }
+
+    partial void OnSettingsAccentPresetChanged(string value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return;
+        }
+
+        ApplyTheme(SettingsTheme, value, SettingsEnableMaterialEffects);
+        UpdateSettings(settings => settings.AccentPreset = value);
+    }
+
+    partial void OnSettingsEnableMaterialEffectsChanged(bool value)
+    {
+        ApplyTheme(SettingsTheme, SettingsAccentPreset, value);
+        UpdateSettings(settings => settings.EnableMaterialEffects = value);
     }
 
     partial void OnStartupSectionChanged(string value)

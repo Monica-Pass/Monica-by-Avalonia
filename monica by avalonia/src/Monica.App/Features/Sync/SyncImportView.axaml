@@ -63,7 +63,7 @@
                         <TextBlock Text="{Binding L.KeePassImportTitle}" />
                     </StackPanel>
                 </TabItem.Header>
-                <StackPanel x:Name="KeePassImportCard" Spacing="14" Margin="20,4,4,4">
+                <StackPanel x:Name="KeePassImportCard" Spacing="8" Margin="16,4,4,4">
                     <!--
                         The heading and its instructions are for the state of "nothing is open yet": they
                         say what unlocking does and that the password is cleared afterwards. Once a database
@@ -154,34 +154,34 @@
                             </Button>
                         </Grid>
                     </StackPanel>
-                    <Border x:Name="KeePassPreviewCard" Padding="14,8" BorderBrush="{DynamicResource AccentFillColorSecondaryBrush}" BorderThickness="0,1,0,0" IsVisible="{Binding HasKeePassImportPreview}">
-                        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="6">
+                    <Border x:Name="KeePassPreviewCard" Padding="10,6" BorderBrush="{DynamicResource AccentFillColorSecondaryBrush}" BorderThickness="0,1,0,0" IsVisible="{Binding HasKeePassImportPreview}">
+                        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="4">
                             <StackPanel Spacing="2">
                                 <TextBlock Text="{Binding KeePassPreviewSummaryText}" TextWrapping="Wrap" />
                                 <TextBlock x:Name="KeePassUnsavedChangesText" Text="{Binding KeePassUnsavedChangesText}" IsVisible="{Binding KeePassVaultIsDirty}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SystemFillColorCautionBrush}" />
                             </StackPanel>
                             <WrapPanel Grid.Row="1" IsEnabled="{Binding IsKeePassImportIdle}">
-                                <Button x:Name="NewKeePassEntryButton" Classes="workspaceCommand" Command="{Binding NewKeePassEntryCommand}" Margin="0,0,8,8">
+                                <Button x:Name="NewKeePassEntryButton" Classes="workspaceCommand" Command="{Binding NewKeePassEntryCommand}" Padding="10,4" Margin="0,0,6,4">
                                     <TextBlock Text="{Binding L.KeePassNewEntry}" />
                                 </Button>
-                                <Button x:Name="EditKeePassEntryButton" Classes="workspaceCommand" Command="{Binding EditKeePassEntryCommand}" IsVisible="{Binding CanEditKeePassEntry}" Margin="0,0,8,8"
+                                <Button x:Name="EditKeePassEntryButton" Classes="workspaceCommand" Command="{Binding EditKeePassEntryCommand}" IsVisible="{Binding CanEditKeePassEntry}" Padding="8,4" Margin="0,0,6,4"
                                         ToolTip.Tip="{Binding L.KeePassEditEntry}" AutomationProperties.Name="{Binding L.KeePassEditEntry}">
-                                    <ic:FluentIcon Icon="Edit" FontSize="{StaticResource FontSizePageTitle}" />
+                                    <ic:FluentIcon Icon="Edit" FontSize="16" />
                                 </Button>
-                                <Button x:Name="SaveKeePassVaultButton" Classes="workspaceCommand" Command="{Binding SaveKeePassVaultCommand}" Margin="0,0,8,8"
+                                <Button x:Name="SaveKeePassVaultButton" Classes="workspaceCommand" Command="{Binding SaveKeePassVaultCommand}" Padding="8,4" Margin="0,0,6,4"
                                         ToolTip.Tip="{Binding L.KeePassSaveToFile}" AutomationProperties.Name="{Binding L.KeePassSaveToFile}">
-                                    <ic:FluentIcon Icon="Save" FontSize="{StaticResource FontSizePageTitle}" />
+                                    <ic:FluentIcon Icon="Save" FontSize="16" />
                                 </Button>
-                                <Button x:Name="SaveKeePassVaultCopyButton" Classes="workspaceCommand" Command="{Binding SaveKeePassVaultCopyCommand}" Margin="0,0,8,8"
+                                <Button x:Name="SaveKeePassVaultCopyButton" Classes="workspaceCommand" Command="{Binding SaveKeePassVaultCopyCommand}" Padding="10,4" Margin="0,0,6,4"
                                         ToolTip.Tip="{Binding L.KeePassSaveACopy}" AutomationProperties.Name="{Binding L.KeePassSaveACopy}">
                                     <TextBlock Text="{Binding L.KeePassSaveACopy}" />
                                 </Button>
-                                <Button x:Name="ImportKeePassVaultButton" Classes="workspacePrimaryCommand" Command="{Binding ImportKeePassVaultCommand}" Margin="0,0,8,8">
+                                <Button x:Name="ImportKeePassVaultButton" Classes="workspacePrimaryCommand" Command="{Binding ImportKeePassVaultCommand}" Padding="10,4" Margin="0,0,6,4">
                                     <TextBlock Text="{Binding L.KeePassImportNow}" />
                                 </Button>
-                                <Button Classes="workspaceCommand" Command="{Binding ResetKeePassImportCommand}" Margin="0,0,0,8"
+                                <Button Classes="workspaceCommand" Command="{Binding ResetKeePassImportCommand}" Padding="8,4" Margin="0,0,0,4"
                                         ToolTip.Tip="{Binding L.KeePassCloseFile}" AutomationProperties.Name="{Binding L.KeePassCloseFile}">
-                                    <ic:FluentIcon Icon="Dismiss" FontSize="{StaticResource FontSizePageTitle}" />
+                                    <ic:FluentIcon Icon="Dismiss" FontSize="16" />
                                 </Button>
                             </WrapPanel>
                             <sync:KeePassBrowsePane Grid.Row="2" />

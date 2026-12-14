@@ -12,6 +12,7 @@ public sealed class DesktopAppSettings
     public string Language { get; set; } = "system";
     public string Theme { get; set; } = "system";
     public string AccentPreset { get; set; } = "default";
+    public bool EnableMaterialEffects { get; set; } = true;
     public int InterfaceScalePercent { get; set; } = 100;
     public string LocalAutoBackupDirectory { get; set; } = "";
     public bool LocalAutoBackupEnabled { get; set; }

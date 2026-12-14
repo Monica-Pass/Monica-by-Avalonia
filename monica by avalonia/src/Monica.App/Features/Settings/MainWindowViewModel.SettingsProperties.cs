@@ -39,6 +39,7 @@ public sealed partial class MainWindowViewModel
 
     public ObservableCollection<SettingsChoice> LanguageOptions { get; } = [];
     public ObservableCollection<SettingsChoice> ThemeOptions { get; } = [];
+    public ObservableCollection<SettingsChoice> AccentPresetOptions { get; } = [];
     public ObservableCollection<SettingsChoice> StartupSectionOptions { get; } = [];
     public ObservableCollection<SettingsChoice> AutoLockMinuteOptions { get; } = [];
     public ObservableCollection<SettingsChoice> ClipboardSecondOptions { get; } = [];
@@ -102,6 +103,20 @@ public sealed partial class MainWindowViewModel
     public bool IsSettingsAboutSelected => IsWorkspacePageSelected(SelectedSettingsPage, "About");
     public bool IsSettingsDangerSelected => IsWorkspacePageSelected(SelectedSettingsPage, "Danger");
 
+    public bool ShowSettingsGeneralNav => MatchesSettingsSearch("General");
+    public bool ShowSettingsSecurityNav => MatchesSettingsSearch("Security");
+    public bool ShowSettingsSecurityRecoveryNav => MatchesSettingsSearch("SecurityRecovery");
+    public bool ShowSettingsDataNav => MatchesSettingsSearch("Data");
+    public bool ShowSettingsDesktopNav => MatchesSettingsSearch("Desktop");
+    public bool ShowSettingsIntegrationsNav => MatchesSettingsSearch("Integrations");
+    public bool ShowSettingsAboutNav => MatchesSettingsSearch("About");
+    public bool ShowSettingsDangerNav => MatchesSettingsSearch("Danger");
+
+    private bool MatchesSettingsSearch(string pageId) =>
+        string.IsNullOrWhiteSpace(SettingsSearchText) ||
+        Features.Settings.SettingsSearchCatalog.Search(SettingsSearchText)
+            .Any(item => string.Equals(item.SectionId, pageId, StringComparison.OrdinalIgnoreCase));
+
     [ObservableProperty]
     private string _currentMasterPassword = "";
 
@@ -136,6 +151,23 @@ public sealed partial class MainWindowViewModel
 
     [ObservableProperty]
     private string _settingsTheme = "system";
+
+    [ObservableProperty]
+    private string _settingsAccentPreset = "default";
+
+    [ObservableProperty]
+    private bool _settingsEnableMaterialEffects = true;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSettingsGeneralNav))]
+    [NotifyPropertyChangedFor(nameof(ShowSettingsSecurityNav))]
+    [NotifyPropertyChangedFor(nameof(ShowSettingsSecurityRecoveryNav))]
+    [NotifyPropertyChangedFor(nameof(ShowSettingsDataNav))]
+    [NotifyPropertyChangedFor(nameof(ShowSettingsDesktopNav))]
+    [NotifyPropertyChangedFor(nameof(ShowSettingsIntegrationsNav))]
+    [NotifyPropertyChangedFor(nameof(ShowSettingsAboutNav))]
+    [NotifyPropertyChangedFor(nameof(ShowSettingsDangerNav))]
+    private string _settingsSearchText = "";
 
     [ObservableProperty]
     private string _startupSection = "Passwords";

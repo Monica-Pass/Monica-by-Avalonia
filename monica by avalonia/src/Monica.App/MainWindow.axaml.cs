@@ -122,5 +122,4 @@ public partial class MainWindow : Window
     }
 
     private static bool IsTextEditingSource(object? source) => source is TextBox;
-
 }

@@ -11,7 +11,6 @@
               IsVisible="{Binding HasOpenNoteTabs}"
               RowDefinitions="Auto,Auto,Auto,*"
               Margin="{Binding NoteEditorContentMargin}"
-              MaxWidth="920"
               MinWidth="0"
               ClipToBounds="True"
               HorizontalAlignment="Stretch">

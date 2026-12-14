@@ -34,10 +34,10 @@
               Grid.Row="1"
               ColumnDefinitions="340,*"
               RowDefinitions="*"
-              ColumnSpacing="14"
-              RowSpacing="14"
+              ColumnSpacing="0"
+              RowSpacing="0"
               MinWidth="0">
-            <views:GeneratorOptionsView x:Name="GeneratorOptionsView" />
+            <views:GeneratorOptionsView x:Name="GeneratorOptionsView" VerticalAlignment="Stretch" />
             <views:GeneratorResultView x:Name="GeneratorResultView" Grid.Column="1" />
         </Grid>
     </Grid>

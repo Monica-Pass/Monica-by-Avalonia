@@ -7,83 +7,106 @@
              x:Class="Monica.App.Features.UnlockedShellView"
              x:DataType="vm:MainWindowViewModel">
 
-    <Grid RowDefinitions="*,Auto">
+    <Grid>
+        <!-- Full-height Fluent 2 NavigationView: left navigation rail spans edge-to-edge
+             from the title bar straight to the bottom edge, while the right content frame
+             holds the workspace and quiet bottom status bar with zero outer "island" gaps. -->
         <fa:FANavigationView x:Name="VaultNavigationView"
-                             Grid.Row="0"
-                             PaneDisplayMode="LeftCompact"
-                             IsPaneOpen="False"
+                             PaneDisplayMode="Auto"
+                             AlwaysShowHeader="False"
                              IsBackButtonVisible="False"
                              IsSettingsVisible="False"
                              CompactPaneLength="48"
-                             OpenPaneLength="240"
+                             OpenPaneLength="220"
+                             CompactModeThresholdWidth="680"
+                             ExpandedModeThresholdWidth="920"
                              Background="Transparent"
                              SelectionChanged="NavigationView_OnSelectionChanged"
                              ItemInvoked="NavigationView_OnItemInvoked">
-            <Grid Margin="16" RowDefinitions="Auto,*">
-                <Border Grid.Row="0" Classes="workspaceFailureStatus" IsVisible="{Binding HasFailedStatusMessage}">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                        <ic:FluentIcon Icon="Warning" FontSize="16" Foreground="{DynamicResource SystemFillColorCautionBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
-                        <TextBlock Grid.Column="1" Text="{Binding StatusMessage}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                        <Button Grid.Column="2" Classes="workspaceCommand" Command="{Binding LoadCommand}" ToolTip.Tip="{Binding L.Refresh}" AutomationProperties.Name="{Binding L.Refresh}" VerticalAlignment="Center">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <ic:FluentIcon Icon="ArrowClockwise" FontSize="14" />
-                                <TextBlock Text="{Binding L.Refresh}" />
-                            </StackPanel>
-                        </Button>
-                    </Grid>
-                </Border>
+            <Border x:Name="WorkspaceContentFrame"
+                    CornerRadius="0"
+                    Background="{DynamicResource LayerFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
+                    BorderThickness="1,0,0,0"
+                    ClipToBounds="True">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <Border Grid.Row="0" Classes="workspaceFailureStatus" IsVisible="{Binding HasFailedStatusMessage}">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                            <ic:FluentIcon Icon="Warning" FontSize="16" Foreground="{DynamicResource SystemFillColorCautionBrush}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding StatusMessage}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <Button Grid.Column="2" Classes="workspaceCommand" Command="{Binding LoadCommand}" ToolTip.Tip="{Binding L.Refresh}" AutomationProperties.Name="{Binding L.Refresh}" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <ic:FluentIcon Icon="ArrowClockwise" FontSize="14" />
+                                    <TextBlock Text="{Binding L.Refresh}" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Border>
 
-                <ContentControl x:Name="WorkspaceHostSlot" Grid.Row="1" />
-            </Grid>
+                    <ContentControl x:Name="WorkspaceHostSlot" Grid.Row="1" />
+
+                    <Border Grid.Row="2"
+                            Background="{DynamicResource LayerFillColorSubtleBrush}"
+                            BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
+                            BorderThickness="0,1,0,0">
+                        <StackPanel Spacing="4"
+                                    Margin="16,5"
+                                    VerticalAlignment="Center"
+                                    ClipToBounds="True">
+                            <TextBlock Text="{Binding StatusMessage}"
+                                       FontSize="{DynamicResource FontSizeMeta}"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                       TextTrimming="CharacterEllipsis" />
+                            <StackPanel Spacing="4" IsVisible="{Binding IsDeletingPasswords}">
+                                <TextBlock Text="{Binding PasswordDeleteProgressText}" />
+                                <ProgressBar Minimum="0" Maximum="{Binding PasswordDeleteTotal}" Value="{Binding PasswordDeleteProcessed}" Height="4" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
         </fa:FANavigationView>
 
-        <Border Grid.Row="1"
-                BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
-                BorderThickness="0,1,0,0">
-            <StackPanel Spacing="4"
-                        Margin="12,5"
-                        VerticalAlignment="Center"
-                        ClipToBounds="True">
-                <TextBlock Text="{Binding StatusMessage}"
-                           FontSize="{DynamicResource FontSizeMeta}"
-                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                           TextTrimming="CharacterEllipsis" />
-                <StackPanel Spacing="4" IsVisible="{Binding IsDeletingPasswords}">
-                    <TextBlock Text="{Binding PasswordDeleteProgressText}" />
-                    <ProgressBar Minimum="0" Maximum="{Binding PasswordDeleteTotal}" Value="{Binding PasswordDeleteProcessed}" Height="4" />
-                </StackPanel>
-            </StackPanel>
-        </Border>
-
-        <Border Grid.RowSpan="2"
-                IsVisible="{Binding IsLoadingVault}"
+        <Border IsVisible="{Binding IsLoadingVault}"
                 Background="{DynamicResource OverlayFillColorDefaultBrush}"
+                BackdropEffect="{DynamicResource MonicaMaterialBackdropOverlay}"
+                BackdropEffectBoundsSource="Layout"
+                BackdropEffectCache="Retained"
                 HorizontalAlignment="Stretch"
                 VerticalAlignment="Stretch"
                 ClipToBounds="True">
-            <StackPanel Width="360"
-                        MaxWidth="360"
-                        Margin="24"
-                        Spacing="12"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center">
-                <TextBlock Text="{Binding L[VaultLoadTitle]}"
-                           FontSize="{DynamicResource FontSizePageTitle}"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
-                           HorizontalAlignment="Center"
-                           TextAlignment="Center" />
-                <TextBlock Text="{Binding VaultLoadStageText}"
-                           Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
-                           TextWrapping="Wrap"
-                           TextAlignment="Center" />
-                <ProgressBar IsIndeterminate="True" Height="4" />
-                <TextBlock Text="{Binding StatusMessage}"
-                           FontSize="{DynamicResource FontSizeMeta}"
-                           Foreground="{DynamicResource TextOnAccentFillColorSecondaryBrush}"
-                           TextWrapping="Wrap"
-                           TextAlignment="Center" />
-            </StackPanel>
+            <Border Width="380"
+                    MaxWidth="380"
+                    Padding="28,24"
+                    CornerRadius="{DynamicResource RadiusDialog}"
+                    Background="{DynamicResource MonicaGlassElevatedBrush}"
+                    BorderBrush="{DynamicResource MonicaGlassBorderBrush}"
+                    BorderThickness="1"
+                    BackdropEffect="{DynamicResource MonicaMaterialBackdropCard}"
+                    BackdropEffectBoundsSource="Layout"
+                    BackdropEffectCache="Retained"
+                    Effect="{DynamicResource MonicaCardShadowEffect}"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="{Binding L[VaultLoadTitle]}"
+                               FontSize="{DynamicResource FontSizePageTitle}"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                               HorizontalAlignment="Center"
+                               TextAlignment="Center" />
+                    <TextBlock Text="{Binding VaultLoadStageText}"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap"
+                               TextAlignment="Center" />
+                    <ProgressBar IsIndeterminate="True" Height="4" />
+                    <TextBlock Text="{Binding StatusMessage}"
+                               FontSize="{DynamicResource FontSizeMeta}"
+                               Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                               TextWrapping="Wrap"
+                               TextAlignment="Center" />
+                </StackPanel>
+            </Border>
         </Border>
     </Grid>
 </UserControl>

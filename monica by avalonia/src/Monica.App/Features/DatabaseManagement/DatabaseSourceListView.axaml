@@ -21,7 +21,7 @@
                  SelectedItem="{Binding SelectedVaultSource}"
                  IsVisible="{Binding HasVaultSources}"
                  SelectionMode="Single"
-                 Margin="8,0,8,8"
+                 Margin="0"
                  ScrollViewer.VerticalScrollBarVisibility="Auto"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
             <ListBox.ItemTemplate>

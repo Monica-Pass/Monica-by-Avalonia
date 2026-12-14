@@ -8,7 +8,7 @@ namespace Monica.App.ViewModels;
 
 public sealed partial class MainWindowViewModel
 {
-    private static void ApplyTheme(string theme, string? accentPreset = null)
+    private static void ApplyTheme(string theme, string? accentPreset = null, bool enableMaterialEffects = true)
     {
         if (Application.Current is null)
         {
@@ -29,15 +29,48 @@ public sealed partial class MainWindowViewModel
             mainWindow.RequestedThemeVariant = themeVariant;
         }
 
+        var resources = Application.Current.Resources;
         if (normalizedTheme == "amoled")
         {
-            Application.Current.Resources["SolidBackgroundFillColorBase"] = Color.Parse("#000000");
-            Application.Current.Resources["SolidBackgroundFillColorBaseBrush"] = new SolidColorBrush(Color.Parse("#000000"));
+            resources["WindowBaseBackgroundBrush"] = new SolidColorBrush(Color.Parse("#000000"));
+            resources["SolidBackgroundFillColorBase"] = Color.Parse("#000000");
+            resources["SolidBackgroundFillColorBaseBrush"] = new SolidColorBrush(Color.Parse("#000000"));
+            resources["LayerFillColorDefaultBrush"] = new SolidColorBrush(Color.Parse("#050505"));
+            resources["LayerFillColorSubtleBrush"] = new SolidColorBrush(Color.Parse("#000000"));
+            resources["CardBackgroundFillColorDefaultBrush"] = new SolidColorBrush(Color.Parse("#0E0E0E"));
+            resources["CardBackgroundBrush"] = new SolidColorBrush(Color.Parse("#0E0E0E"));
+            resources["MonicaGlassSubtleBrush"] = new SolidColorBrush(Color.Parse("#0A0A0A"));
+            resources["MonicaGlassSurfaceBrush"] = new SolidColorBrush(Color.Parse("#101010"));
+            resources["MonicaGlassElevatedBrush"] = new SolidColorBrush(Color.Parse("#141414"));
+            resources["MonicaGlassBorderBrush"] = new SolidColorBrush(Color.Parse("#2A2A2A"));
         }
         else
         {
-            Application.Current.Resources.Remove("SolidBackgroundFillColorBase");
-            Application.Current.Resources.Remove("SolidBackgroundFillColorBaseBrush");
+            resources.Remove("WindowBaseBackgroundBrush");
+            resources.Remove("SolidBackgroundFillColorBase");
+            resources.Remove("SolidBackgroundFillColorBaseBrush");
+            resources.Remove("LayerFillColorDefaultBrush");
+            resources.Remove("LayerFillColorSubtleBrush");
+            resources.Remove("CardBackgroundFillColorDefaultBrush");
+            resources.Remove("CardBackgroundBrush");
+            resources.Remove("MonicaGlassSubtleBrush");
+            resources.Remove("MonicaGlassSurfaceBrush");
+            resources.Remove("MonicaGlassElevatedBrush");
+            resources.Remove("MonicaGlassBorderBrush");
+        }
+
+        var useBackdropBlur = enableMaterialEffects && normalizedTheme is not ("high-contrast" or "amoled");
+        if (useBackdropBlur)
+        {
+            resources["MonicaMaterialBackdropSubtle"] = new BlurEffect { Radius = 18 };
+            resources["MonicaMaterialBackdropCard"] = new BlurEffect { Radius = 28 };
+            resources["MonicaMaterialBackdropOverlay"] = new BlurEffect { Radius = 36 };
+        }
+        else
+        {
+            resources["MonicaMaterialBackdropSubtle"] = null;
+            resources["MonicaMaterialBackdropCard"] = null;
+            resources["MonicaMaterialBackdropOverlay"] = null;
         }
 
         ApplyAccentPreset(accentPreset);
@@ -50,13 +83,25 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
+        var accent = ResolveAccentColor(accentPreset);
         var faTheme = Application.Current.Styles.OfType<FluentAvaloniaTheme>().FirstOrDefault();
-        if (faTheme is null)
+        if (faTheme is not null)
         {
-            return;
+            faTheme.CustomAccentColor = accent;
         }
 
-        faTheme.CustomAccentColor = ResolveAccentColor(accentPreset);
+        var resources = Application.Current.Resources;
+        if (faTheme is null && accent is { } color)
+        {
+            resources["AccentFillColorDefaultBrush"] = new SolidColorBrush(color);
+            resources["AccentFillColorSecondaryBrush"] = new SolidColorBrush(
+                Color.FromArgb(220, color.R, color.G, color.B));
+        }
+        else
+        {
+            resources.Remove("AccentFillColorDefaultBrush");
+            resources.Remove("AccentFillColorSecondaryBrush");
+        }
     }
 
     internal static Color? ResolveAccentColor(string? accentPreset) =>

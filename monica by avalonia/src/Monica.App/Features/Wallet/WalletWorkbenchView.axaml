@@ -7,65 +7,68 @@
              x:Name="WalletWorkbenchRoot"
              x:DataType="vm:MainWindowViewModel">
     <Grid>
-        <Grid RowDefinitions="Auto,Auto,*" IsVisible="{Binding HasSelectedWalletItem}">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
-                <Border Width="56" Height="56" CornerRadius="10" Background="{DynamicResource AccentFillColorDefaultBrush}">
-                    <Grid>
-                        <ic:FluentIcon Icon="WalletCreditCard" FontSize="26" Foreground="{DynamicResource MonicaAvatarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding SelectedWalletItem.ItemType, Converter={x:Static local:StringConverters.IsBankCard}}" />
-                        <ic:FluentIcon Icon="Document" FontSize="26" Foreground="{DynamicResource MonicaAvatarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding SelectedWalletItem.ItemType, Converter={x:Static local:StringConverters.IsDocument}}" />
-                    </Grid>
-                </Border>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center" MinWidth="0">
-                    <TextBlock Text="{Binding SelectedWalletDetails.Title}" FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding SelectedWalletDetails.KindText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
-                </StackPanel>
-            </Grid>
-
-            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,14,0,0" Spacing="8" HorizontalAlignment="Left">
-                <Button Classes="workspaceCommand" Command="{Binding EditWalletItemCommand}" CommandParameter="{Binding SelectedWalletItem}" ToolTip.Tip="{Binding L.Edit}" AutomationProperties.Name="{Binding L.Edit}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <ic:FluentIcon Icon="Edit" FontSize="16" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding L.Edit}" VerticalAlignment="Center" />
+        <Grid RowDefinitions="Auto,*" IsVisible="{Binding HasSelectedWalletItem}">
+            <Border BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="24,16">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                    <Border Width="44" Height="44" CornerRadius="{DynamicResource RadiusControl}" Background="{DynamicResource AccentFillColorDefaultBrush}">
+                        <Grid>
+                            <ic:FluentIcon Icon="WalletCreditCard" FontSize="22" Foreground="{DynamicResource MonicaAvatarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding SelectedWalletItem.ItemType, Converter={x:Static local:StringConverters.IsBankCard}}" />
+                            <ic:FluentIcon Icon="Document" FontSize="22" Foreground="{DynamicResource MonicaAvatarForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding SelectedWalletItem.ItemType, Converter={x:Static local:StringConverters.IsDocument}}" />
+                        </Grid>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" MinWidth="0" Spacing="2">
+                        <TextBlock Text="{Binding SelectedWalletDetails.Title}" Classes="workspacePageTitle" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding SelectedWalletDetails.KindText}" Classes="workspaceMeta" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
-                </Button>
-            </StackPanel>
+                    <Button Grid.Column="2" Classes="workspaceCommand" Command="{Binding EditWalletItemCommand}" CommandParameter="{Binding SelectedWalletItem}" ToolTip.Tip="{Binding L.Edit}" AutomationProperties.Name="{Binding L.Edit}" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <ic:FluentIcon Icon="Edit" FontSize="16" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding L.Edit}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
 
-            <ScrollViewer Grid.Row="2" Margin="0,18,0,0" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Spacing="16">
-                    <Border Classes="walletIdentitySurface" MaxWidth="460" HorizontalAlignment="Stretch">
-                        <Grid RowDefinitions="Auto,*,Auto" MinHeight="170">
-                            <TextBlock Text="{Binding SelectedWalletDetails.KindText}" FontWeight="SemiBold" />
+            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="18" Margin="24,20">
+                    <Border Classes="walletIdentitySurface" Width="380" HorizontalAlignment="Left">
+                        <Grid RowDefinitions="Auto,*,Auto" MinHeight="148">
+                            <TextBlock Text="{Binding SelectedWalletDetails.KindText}" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                             <StackPanel Grid.Row="1" VerticalAlignment="Center" Spacing="4">
-                                <TextBlock Text="{Binding SelectedWalletDetails.PrimaryText}" FontSize="24" FontFamily="Consolas" FontWeight="Bold" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding SelectedWalletDetails.PrimaryText}" FontSize="22" FontFamily="Cascadia Mono, Consolas" FontWeight="Bold" TextWrapping="Wrap" />
                                 <TextBlock Text="{Binding SelectedWalletDetails.SecondaryText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                             </StackPanel>
-                            <TextBlock Grid.Row="2" Text="{Binding SelectedWalletDetails.ExpiryText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Grid.Row="2" Text="{Binding SelectedWalletDetails.ExpiryText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12" />
                         </Grid>
                     </Border>
 
                     <ItemsControl ItemsSource="{Binding SelectedWalletDetails.Fields}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:WalletFieldDisplayItem">
-                                <Grid ColumnDefinitions="110,*,Auto,Auto" Margin="0,0,0,8" ColumnSpacing="8">
-                                    <TextBlock Text="{Binding Label}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                                    <TextBlock Grid.Column="1" Text="{Binding DisplayValue}" TextWrapping="Wrap" AutomationProperties.Name="{Binding DisplayValue}" />
-                                    <Panel Grid.Column="2" IsVisible="{Binding IsSensitive}">
-                                        <Button Classes="workspaceCommand" Command="{Binding ToggleVisibilityCommand}" ToolTip.Tip="{Binding #WalletWorkbenchRoot.DataContext.L[ShowSensitiveField]}" AutomationProperties.Name="{Binding #WalletWorkbenchRoot.DataContext.L[ShowSensitiveField]}" IsVisible="{Binding !IsRevealed}" Width="40" Height="40" Padding="0" VerticalAlignment="Top">
-                                            <ic:FluentIcon Icon="Eye" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Border Padding="0,8" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
+                                    <Grid ColumnDefinitions="120,*,Auto,Auto" ColumnSpacing="8">
+                                        <TextBlock Text="{Binding Label}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding DisplayValue}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.Name="{Binding DisplayValue}" />
+                                        <Panel Grid.Column="2" IsVisible="{Binding IsSensitive}">
+                                            <Button Classes="workspaceCommand" Command="{Binding ToggleVisibilityCommand}" ToolTip.Tip="{Binding #WalletWorkbenchRoot.DataContext.L[ShowSensitiveField]}" AutomationProperties.Name="{Binding #WalletWorkbenchRoot.DataContext.L[ShowSensitiveField]}" IsVisible="{Binding !IsRevealed}" Width="34" Height="34" Padding="0" VerticalAlignment="Center">
+                                                <ic:FluentIcon Icon="Eye" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Button>
+                                            <Button Classes="workspaceCommand" Command="{Binding ToggleVisibilityCommand}" ToolTip.Tip="{Binding #WalletWorkbenchRoot.DataContext.L[HideSensitiveField]}" AutomationProperties.Name="{Binding #WalletWorkbenchRoot.DataContext.L[HideSensitiveField]}" IsVisible="{Binding IsRevealed}" Width="34" Height="34" Padding="0" VerticalAlignment="Center">
+                                                <ic:FluentIcon Icon="Eye" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Button>
+                                        </Panel>
+                                        <Button Grid.Column="3" Classes="workspaceCommand" Command="{Binding #WalletWorkbenchRoot.DataContext.CopyWalletFieldCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding #WalletWorkbenchRoot.DataContext.L.Copy}" AutomationProperties.Name="{Binding #WalletWorkbenchRoot.DataContext.L.Copy}" Width="34" Height="34" Padding="0" VerticalAlignment="Center">
+                                            <ic:FluentIcon Icon="Copy" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                         </Button>
-                                        <Button Classes="workspaceCommand" Command="{Binding ToggleVisibilityCommand}" ToolTip.Tip="{Binding #WalletWorkbenchRoot.DataContext.L[HideSensitiveField]}" AutomationProperties.Name="{Binding #WalletWorkbenchRoot.DataContext.L[HideSensitiveField]}" IsVisible="{Binding IsRevealed}" Width="40" Height="40" Padding="0" VerticalAlignment="Top">
-                                            <ic:FluentIcon Icon="Eye" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        </Button>
-                                    </Panel>
-                                    <Button Grid.Column="3" Classes="workspaceCommand" Command="{Binding #WalletWorkbenchRoot.DataContext.CopyWalletFieldCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding #WalletWorkbenchRoot.DataContext.L.Copy}" AutomationProperties.Name="{Binding #WalletWorkbenchRoot.DataContext.L.Copy}" Width="40" Height="40" Padding="0" VerticalAlignment="Top">
-                                        <ic:FluentIcon Icon="Copy" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                    </Button>
-                                </Grid>
+                                    </Grid>
+                                </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <StackPanel Spacing="16">
+                    <StackPanel Spacing="14">
                         <StackPanel Spacing="4" IsVisible="{Binding SelectedWalletDetails.HasNotes}">
                             <TextBlock Text="{Binding L.Notes}" FontWeight="SemiBold" />
                             <TextBlock Text="{Binding SelectedWalletDetails.Notes}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -86,9 +89,8 @@
             </ScrollViewer>
         </Grid>
 
-        <StackPanel IsVisible="{Binding !HasSelectedWalletItem}" Spacing="10" Width="260" Margin="24" HorizontalAlignment="Left" VerticalAlignment="Top">
-            <ic:FluentIcon Icon="WalletCreditCard" FontSize="34" Foreground="{DynamicResource TextFillColorTertiaryBrush}" HorizontalAlignment="Center" />
-            <TextBlock Text="{Binding L.WalletPageDescription}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" TextAlignment="Center" />
+        <StackPanel IsVisible="{Binding !HasSelectedWalletItem}" Spacing="8" Margin="24,20" HorizontalAlignment="Left" VerticalAlignment="Top">
+            <TextBlock Text="{Binding L.WalletPageDescription}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
         </StackPanel>
     </Grid>
 </UserControl>

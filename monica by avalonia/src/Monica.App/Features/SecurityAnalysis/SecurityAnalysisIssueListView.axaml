@@ -28,7 +28,7 @@
                  ScrollViewer.VerticalScrollBarVisibility="Auto"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  AutomationProperties.Name="{Binding L.SecurityAnalysis}"
-                 Margin="8,0,8,8">
+                 Margin="0">
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:SecurityIssueItem">
                     <Border Classes="workspaceListRow">

@@ -1,16 +1,18 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 <Style Selector="ListBox.databaseSourceList ListBoxItem">
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
     <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Margin" Value="0" />
     <Setter Property="Padding" Value="0" />
-    <Setter Property="MinHeight" Value="88" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="MinHeight" Value="80" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="VerticalContentAlignment" Value="Stretch" />
 </Style>
 <Style Selector="ListBox.databaseSourceList ListBoxItem:selected">
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
     <Setter Property="Background" Value="{DynamicResource ListViewItemBackgroundSelected}" />
 </Style>
 <Style Selector="Border.databaseSourceRow">
@@ -23,7 +25,7 @@
     <Setter Property="CornerRadius" Value="0" />
     <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
     <Setter Property="BorderThickness" Value="0,0,1,0" />
-    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Background" Value="{DynamicResource LayerFillColorSubtleBrush}" />
 </Style>
 <Style Selector="Border.databaseWorkbench">
     <Setter Property="CornerRadius" Value="0" />

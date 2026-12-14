@@ -55,7 +55,7 @@
                                       CopyRowSecretCommand="{Binding CopyKeePassRowSecretCommand}" />
             </DockPanel>
         </Border>
-        <Border Grid.Column="1" Classes="workspaceDetail" IsVisible="{Binding ShowsKeePassRail}">
+        <Border Grid.Column="1" Classes="workspaceDetail" Padding="20,16" IsVisible="{Binding ShowsKeePassRail}">
             <ScrollViewer x:Name="KeePassDetailScroller">
                 <StackPanel Spacing="12">
                     <StackPanel x:Name="KeePassEntryEditorPane" Spacing="8" IsVisible="{Binding HasKeePassEditor}">

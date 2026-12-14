@@ -7,11 +7,11 @@
              x:Class="Monica.App.Features.Generator.GeneratorResultView"
              x:Name="GeneratorWorkspaceRoot"
              x:DataType="vm:GeneratorWorkspaceViewModel">
-    <Border x:Name="GeneratorResultRegion" Classes="generatorResultPanel" Padding="{Binding GeneratorResultPanelPadding}" MinWidth="0">
+    <Border x:Name="GeneratorResultRegion" Classes="generatorResultPanel" Padding="0" MinWidth="0">
         <ScrollViewer x:Name="GeneratorResultScrollViewer"
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto">
-            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12">
+            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="0">
                 <Border Classes="generatorOutputSurface">
                     <Grid RowDefinitions="Auto,*" RowSpacing="14">
                         <StackPanel Spacing="4">
@@ -51,6 +51,7 @@
                                  ClosedDisplayMode="Compact"
                                  IsDynamicOverflowEnabled="True"
                                  ItemsAlignment="Left"
+                                 Padding="16,4"
                                  Background="Transparent"
                                  HorizontalAlignment="Stretch">
                     <fa:FACommandBar.PrimaryCommands>

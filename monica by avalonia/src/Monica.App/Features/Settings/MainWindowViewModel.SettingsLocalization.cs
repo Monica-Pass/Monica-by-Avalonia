@@ -23,6 +23,15 @@ public sealed partial class MainWindowViewModel
             new("amoled", _localization.Get("AmoledDark")),
             new("high-contrast", _localization.Get("HighContrast")));
 
+        ReplaceOptions(AccentPresetOptions,
+            new("default", _localization.Get("AccentPresetDefault")),
+            new("ocean", _localization.Get("AccentPresetOcean")),
+            new("sunset", _localization.Get("AccentPresetSunset")),
+            new("forest", _localization.Get("AccentPresetForest")),
+            new("purple", _localization.Get("AccentPresetPurple")),
+            new("catppuccin-latte", _localization.Get("AccentPresetCatppuccinLatte")),
+            new("catppuccin-mocha", _localization.Get("AccentPresetCatppuccinMocha")));
+
         ReplaceOptions(StartupSectionOptions,
             new("Passwords", _localization.Passwords),
             new("Notes", _localization.SecureNotes),

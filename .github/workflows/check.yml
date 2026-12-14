@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 env:
   DOTNET_VERSION: 10.0.x
@@ -50,6 +50,18 @@ jobs:
         shell: pwsh
         working-directory: ${{ env.PROJECT_DIR }}
         run: ./eng/ci/resolve-version.ps1 -Mode ci
+
+      - name: Cache Rust cargo builds
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ${{ env.PROJECT_DIR }}/crates/monica-lan-sync/target
+            ${{ env.PROJECT_DIR }}/crates/monica-crypto/target
+          key: windows-check-cargo-${{ hashFiles('**/Cargo.toml', '**/Cargo.lock', '**/rust-toolchain*') }}
+          restore-keys: |
+            windows-check-cargo-
 
       - name: Test and build Rust LAN transport
         shell: pwsh

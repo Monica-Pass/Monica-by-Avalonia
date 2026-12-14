@@ -4,18 +4,27 @@
         xmlns:fap="using:FluentAvalonia.UI.Controls.Primitives"
         xmlns:controls="using:Monica.App.Controls">
 
-    <!-- Surfaces carry no fill and no stroke: the window paints exactly one
-         background and panes are separated by hairlines only. -->
+    <!-- Authentic Fluent 2 command buttons -->
     <Style Selector="Button.workspaceCommand">
-        <Setter Property="MinHeight" Value="{DynamicResource ControlHeight}" />
-        <Setter Property="Padding" Value="10,5" />
-        <Setter Property="CornerRadius" Value="{DynamicResource RadiusControl}" />
-    </Style>
-    <Style Selector="Button.workspacePrimaryCommand">
         <Setter Property="MinHeight" Value="{DynamicResource ControlHeight}" />
         <Setter Property="Padding" Value="12,5" />
         <Setter Property="CornerRadius" Value="{DynamicResource RadiusControl}" />
+        <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+    </Style>
+    <Style Selector="Button.workspaceCommand:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+    </Style>
+    <Style Selector="Button.workspacePrimaryCommand">
+        <Setter Property="MinHeight" Value="{DynamicResource ControlHeight}" />
+        <Setter Property="Padding" Value="14,5" />
+        <Setter Property="CornerRadius" Value="{DynamicResource RadiusControl}" />
         <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
     </Style>
 
@@ -47,9 +56,12 @@
     </Style>
 
     <Style Selector="ListBox.workspaceList ListBoxItem">
-        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
         <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Margin" Value="0" />
         <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="0" />
         <Setter Property="MinHeight" Value="{DynamicResource ListRowHeight}" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -102,9 +114,13 @@
     </Style>
 
     <Style Selector="Border.workspaceFailureStatus">
-        <Setter Property="Padding" Value="12,8" />
-        <Setter Property="Margin" Value="0,0,0,12" />
-        <Setter Property="CornerRadius" Value="{DynamicResource RadiusControl}" />
+        <Setter Property="Padding" Value="14,10" />
+        <Setter Property="Margin" Value="16,12,16,0" />
+        <Setter Property="CornerRadius" Value="{DynamicResource RadiusSurface}" />
+        <Setter Property="Background" Value="{DynamicResource MonicaGlassSurfaceBrush}" />
+        <Setter Property="BackdropEffect" Value="{DynamicResource MonicaMaterialBackdropSubtle}" />
+        <Setter Property="BackdropEffectBoundsSource" Value="Layout" />
+        <Setter Property="BackdropEffectCache" Value="Volatile" />
         <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorCautionBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
     </Style>
@@ -116,22 +132,23 @@
         <Setter Property="Padding" Value="{DynamicResource PaddingPane}" />
     </Style>
 
-    <!-- A workspace splits into a header strip, an optional rail and one detail surface, and the
-         only chrome between them is a hairline. Regions carry no fill of their own. -->
+    <!-- Fluent 2 clean layered workspace regions separated by subtle 1px hairlines. -->
     <Style Selector="Border.workspaceToolbar">
-        <Setter Property="Padding" Value="8" />
+        <Setter Property="Padding" Value="16,8" />
+        <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
     </Style>
     <Style Selector="Border.workspaceTreeRail">
-        <Setter Property="Padding" Value="10,8" />
+        <Setter Property="Padding" Value="8,8" />
+        <Setter Property="Background" Value="{DynamicResource LayerFillColorSubtleBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
         <Setter Property="BorderThickness" Value="0,0,1,0" />
     </Style>
     <Style Selector="Border.workspaceDetail">
-        <Setter Property="Padding" Value="16,12" />
-        <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
-        <Setter Property="BorderThickness" Value="1,0,0,0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource LayerFillColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
     </Style>
 
     <!-- Header chips size to their label; workspaceNavItem is a sidebar item and stretches. -->
@@ -210,6 +227,10 @@
     <Style Selector="Button.workspaceCommand:pointerover">
         <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorSecondaryBrush}" />
+    </Style>
+    <Style Selector="Button.workspacePrimaryCommand:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AccentFillColorSecondaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
     </Style>
     <Style Selector="Button.workspacePrimaryCommand:pointerover">
         <Setter Property="Background" Value="{DynamicResource AccentFillColorSecondaryBrush}" />

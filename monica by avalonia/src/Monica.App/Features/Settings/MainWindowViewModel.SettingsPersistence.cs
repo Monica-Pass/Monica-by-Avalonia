@@ -17,6 +17,8 @@ public sealed partial class MainWindowViewModel
             _localization.SetLanguage(settings.Language);
             SettingsLanguage = settings.Language;
             SettingsTheme = settings.Theme;
+            SettingsAccentPreset = settings.AccentPreset;
+            SettingsEnableMaterialEffects = settings.EnableMaterialEffects;
             StartupSection = settings.StartupSection;
             AutoLockEnabled = settings.AutoLockEnabled;
             AutoLockMinutes = settings.AutoLockMinutes;
@@ -56,7 +58,7 @@ public sealed partial class MainWindowViewModel
             SyncConflictStrategy = settings.SyncConflictStrategy;
             OneDriveEnabled = settings.OneDriveEnabled;
             MdbxLocalCacheEnabled = settings.MdbxLocalCacheEnabled;
-            ApplyTheme(settings.Theme);
+            ApplyTheme(settings.Theme, settings.AccentPreset, settings.EnableMaterialEffects);
             ApplyClipboardPolicy();
             RefreshLocalizedProperties();
         }

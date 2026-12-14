@@ -1,7 +1,9 @@
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Microsoft.Extensions.DependencyInjection;
 using Monica.App.Features.Settings;
 using Monica.App.Services;
 using Monica.App.ViewModels;
@@ -146,7 +148,7 @@ public sealed class AndroidParityUiTests
         var steam = SteamGuardService.ParseMaFile("""{"account_name":"g","shared_secret":"YWJjZGVmZ2hpamtsbW5vcHFyc3Q=","identity_secret":"MTIzNDU2Nzg5MDEyMzQ1Njc4OTA=","revocation_code":"R12345"}""");
         Assert.Equal(5, SteamGuardService.GenerateSteamGuardCode(steam.SharedSecret).Length);
         Assert.Equal("", SteamGuardService.UpdateSharedSecret(steam, "bmV3c2VjcmV0MTIzNDU2Nzg5MDE=").RevocationCode);
-        Assert.Contains(SettingsSearchCatalog.Search("amoled"), s => s.SectionId == "appearance");
+        Assert.Contains(SettingsSearchCatalog.Search("amoled"), s => s.SectionId == "General");
         Assert.True(AppUpdateCheckerService.CompareSemVer("2.0.0", "1.9.9") > 0);
 
         // Wave 4: Boarding Pass + GPG + KDBX Compare/Merge + AMOLED Theme
@@ -169,6 +171,66 @@ public sealed class AndroidParityUiTests
         finally
         {
             if (Directory.Exists(kdbxDir)) Directory.Delete(kdbxDir, recursive: true);
+        }
+    }
+
+    [AvaloniaFact]
+    public void Avalonia_12_2_in_window_material_effects_and_settings_ux_work()
+    {
+        var unlockView = new Monica.App.Features.Unlock.UnlockView();
+        var unlockHost = new Window { Width = 960, Height = 640, Content = unlockView };
+        unlockHost.Show();
+        try
+        {
+            var card = unlockView.FindControl<Avalonia.Controls.Border>("VaultAccessCard");
+            Assert.NotNull(card);
+            Assert.IsType<Avalonia.Media.BlurEffect>(card!.BackdropEffect);
+        }
+        finally
+        {
+            unlockHost.Close();
+        }
+
+        var settingsView = new SettingsWorkspaceView();
+        Assert.NotNull(settingsView.FindControl<Avalonia.Controls.TextBox>("SettingsSearchBox"));
+
+        var generalView = new SettingsGeneralView();
+        Assert.NotNull(generalView.FindControl<Avalonia.Controls.ComboBox>("AccentPresetComboBox"));
+        Assert.NotNull(generalView.FindControl<Avalonia.Controls.ToggleSwitch>("MaterialEffectsToggleSwitch"));
+
+        var window = new Monica.App.MainWindow();
+        using var services = Monica.App.App.ConfigureServices(window);
+        var vm = services.GetRequiredService<MainWindowViewModel>();
+        try
+        {
+            vm.SettingsTheme = "dark";
+            vm.SettingsEnableMaterialEffects = true;
+            Assert.IsType<Avalonia.Media.BlurEffect>(Avalonia.Application.Current!.Resources["MonicaMaterialBackdropCard"]);
+
+            vm.SettingsEnableMaterialEffects = false;
+            Assert.Null(Avalonia.Application.Current.Resources["MonicaMaterialBackdropCard"]);
+
+            vm.SettingsEnableMaterialEffects = true;
+            vm.SettingsTheme = "amoled";
+            Assert.Null(Avalonia.Application.Current.Resources["MonicaMaterialBackdropCard"]);
+
+            vm.SettingsTheme = "light";
+            vm.SettingsAccentPreset = "ocean";
+            Assert.IsType<Avalonia.Media.BlurEffect>(Avalonia.Application.Current.Resources["MonicaMaterialBackdropCard"]);
+
+            vm.SettingsSearchText = "amoled";
+            Assert.True(vm.ShowSettingsGeneralNav);
+            Assert.False(vm.ShowSettingsDangerNav);
+
+            vm.SettingsSearchText = "";
+            Assert.True(vm.ShowSettingsDangerNav);
+        }
+        finally
+        {
+            vm.SettingsTheme = "system";
+            vm.SettingsAccentPreset = "default";
+            vm.SettingsEnableMaterialEffects = true;
+            window.Close();
         }
     }
 }

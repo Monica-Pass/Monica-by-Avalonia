@@ -194,7 +194,7 @@ public sealed class AndroidParityWave2To4Tests
         Assert.Equal("", rotated.RevocationCode);
 
         // 6. SettingsSearchCatalog + Update SemVer
-        Assert.Contains(SettingsSearchCatalog.Search("amoled"), i => i.SectionId == "appearance");
+        Assert.Contains(SettingsSearchCatalog.Search("amoled"), i => i.SectionId == "General");
         Assert.True(AppUpdateCheckerService.CompareSemVer("1.2.0", "1.1.9") > 0);
         Assert.True(AppUpdateCheckerService.CompareSemVer("1.2.0", "1.2.0-beta.1") > 0);
     }

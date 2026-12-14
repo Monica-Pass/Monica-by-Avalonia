@@ -21,31 +21,31 @@
         <Style Selector="TextBox.unlockInput">
             <Setter Property="MinHeight" Value="44" />
             <Setter Property="Padding" Value="12,8" />
-            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="CornerRadius" Value="{DynamicResource RadiusControl}" />
             <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
             <Setter Property="PlaceholderForeground" Value="{DynamicResource TextFillColorTertiaryBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
             <Setter Property="BorderThickness" Value="1" />
         </Style>
         <Style Selector="TextBox.unlockInput:pointerover, TextBox.unlockInput:focus">
             <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
         </Style>
         <Style Selector="Button.unlockRevealCommand">
             <Setter Property="Width" Value="44" />
             <Setter Property="Height" Value="44" />
             <Setter Property="Padding" Value="0" />
-            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="CornerRadius" Value="{DynamicResource RadiusControl}" />
             <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
             <Setter Property="BorderThickness" Value="1" />
         </Style>
         <Style Selector="Button.unlockPrimaryCommand">
             <Setter Property="MinHeight" Value="44" />
             <Setter Property="Padding" Value="14,8" />
-            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="CornerRadius" Value="{DynamicResource RadiusControl}" />
             <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
             <Setter Property="BorderThickness" Value="0" />
@@ -95,8 +95,37 @@
     </UserControl.Styles>
 
     <Grid x:Name="VaultAccessSurface" Classes="unlockSurface"
-          Background="{DynamicResource LayerFillColorDefaultBrush}"
+          Background="Transparent"
           ClipToBounds="True">
+        <!-- Subtle ambient light pools refracted through the Avalonia 12.2 frosted glass card. -->
+        <Ellipse Width="420" Height="420"
+                 Fill="{DynamicResource MonicaAmbientGlowPrimaryBrush}"
+                 HorizontalAlignment="Left" VerticalAlignment="Top"
+                 Margin="-120,-140,0,0" IsHitTestVisible="False">
+            <Ellipse.Effect>
+                <BlurEffect Radius="90" />
+            </Ellipse.Effect>
+        </Ellipse>
+        <Ellipse Width="380" Height="380"
+                 Fill="{DynamicResource MonicaAmbientGlowSecondaryBrush}"
+                 HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                 Margin="0,0,-110,-130" IsHitTestVisible="False">
+            <Ellipse.Effect>
+                <BlurEffect Radius="90" />
+            </Ellipse.Effect>
+        </Ellipse>
+        <Border x:Name="VaultAccessCard"
+                MaxWidth="460"
+                CornerRadius="{DynamicResource RadiusDialog}"
+                Background="{DynamicResource MonicaGlassElevatedBrush}"
+                BorderBrush="{DynamicResource MonicaGlassBorderBrush}"
+                BorderThickness="1"
+                BackdropEffect="{DynamicResource MonicaMaterialBackdropCard}"
+                BackdropEffectBoundsSource="Layout"
+                BackdropEffectCache="Retained"
+                Effect="{DynamicResource MonicaCardShadowEffect}"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center">
         <StackPanel x:Name="VaultAccessPanel"
                     MaxWidth="440"
                     Margin="32,24"
@@ -241,5 +270,6 @@
                 </Border>
             </StackPanel>
         </StackPanel>
+        </Border>
     </Grid>
 </UserControl>
