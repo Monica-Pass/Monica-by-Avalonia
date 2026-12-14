@@ -21,6 +21,11 @@ on:
         required: true
         default: false
         type: boolean
+      draft:
+        description: Create the GitHub release as a draft instead of publishing it
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -81,10 +86,18 @@ jobs:
           "modes_json=$modesJson" >> $env:GITHUB_OUTPUT
           "macos_matrix_json=$macosMatrixJson" >> $env:GITHUB_OUTPUT
 
+  # The gate runs beside the packaging jobs rather than ahead of them: the publish job below
+  # still refuses to publish unless this job passed, but the installers no longer wait out the
+  # whole test suite (about 20 minutes on a Windows runner) before a single one is built.
   quality:
     name: Verify commercial release gates
     needs: version
     runs-on: windows-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      verified: ${{ steps.guard.outputs.verified }}
 
     steps:
       - name: Checkout
@@ -93,12 +106,38 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # The Check workflow runs the same gate on every push to main. Its verdict for this exact
+      # commit is reused instead of running the suite a second time: a finished successful run
+      # skips the suite, a run still in progress is waited for, and anything else (no run, a
+      # failed run, a lookup error or a wait that ran out) runs the suite here as before.
+      - name: Reuse the Check verdict for this commit
+        id: guard
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $deadline = (Get-Date).AddMinutes(45)
+          $verified = 'false'
+          while ($true) {
+            $state = gh api "repos/${{ github.repository }}/actions/workflows/check.yml/runs?head_sha=${{ github.sha }}&event=push&per_page=10" --jq '[.workflow_runs[] | select(.head_branch == "${{ github.event.repository.default_branch }}")] | sort_by(.run_number) | last | if . == null then "none" else (.status + "/" + (.conclusion // "")) end'
+            if ($LASTEXITCODE -ne 0) { $state = 'error' }
+            Write-Host "Check run for ${{ github.sha }}: $state"
+            if ($state -eq 'completed/success') { $verified = 'true'; break }
+            if ($state -notlike 'queued/*' -and $state -notlike 'in_progress/*' -and $state -notlike 'waiting/*' -and $state -notlike 'requested/*' -and $state -notlike 'pending/*') { break }
+            if ((Get-Date) -gt $deadline) { Write-Host 'Stopped waiting for the Check run.'; break }
+            Start-Sleep -Seconds 30
+          }
+          "verified=$verified" >> $env:GITHUB_OUTPUT
+          Write-Host "Check verdict reused for ${{ github.sha }}: $verified"
+
       - name: Setup .NET
+        if: steps.guard.outputs.verified != 'true'
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Cache NuGet packages
+        if: steps.guard.outputs.verified != 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.nuget/packages
@@ -107,6 +146,7 @@ jobs:
             ${{ runner.os }}-dotnet-${{ env.DOTNET_VERSION }}-nuget-
 
       - name: Verify
+        if: steps.guard.outputs.verified != 'true'
         shell: pwsh
         working-directory: ${{ env.PROJECT_DIR }}
         run: >
@@ -128,9 +168,7 @@ jobs:
 
   windows:
     name: Windows Inno Setup ${{ matrix.mode }}
-    needs:
-      - version
-      - quality
+    needs: version
     runs-on: windows-latest
     strategy:
       fail-fast: false
@@ -225,9 +263,7 @@ jobs:
 
   linux:
     name: Linux deb ${{ matrix.rid }} ${{ matrix.mode }}
-    needs:
-      - version
-      - quality
+    needs: version
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -328,9 +364,7 @@ jobs:
 
   macos:
     name: macOS DMG ${{ matrix.rid }} ${{ matrix.mode }}
-    needs:
-      - version
-      - quality
+    needs: version
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -421,7 +455,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    name: Publish draft GitHub release
+    name: Publish GitHub release
     needs:
       - version
       - quality
@@ -470,7 +504,7 @@ jobs:
         with:
           tag_name: ${{ needs.version.outputs.tag }}
           name: Monica ${{ needs.version.outputs.version }}
-          draft: true
+          draft: ${{ inputs.draft }}
           prerelease: ${{ inputs.prerelease }}
           generate_release_notes: true
           files: release-assets/*
