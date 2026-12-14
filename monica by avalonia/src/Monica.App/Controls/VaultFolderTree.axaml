@@ -209,7 +209,10 @@
                                 CornerRadius="1.5"
                                 Classes="folderSelectionPipe"
                                 Background="{DynamicResource AccentFillColorDefaultBrush}" />
-                        <Grid ColumnDefinitions="22,20,*,Auto"
+                        <!-- The two texts share the row proportionally: an Auto column for the detail
+                             let a long user name take its full width first and leave the title nothing
+                             in a narrow rail. -->
+                        <Grid ColumnDefinitions="22,20,2*,1*"
                               ColumnSpacing="8"
                               Margin="{Binding Indent}"
                               VerticalAlignment="Center">
@@ -256,7 +259,6 @@
                                        VerticalAlignment="Center" />
                             <TextBlock Grid.Column="3"
                                        Text="{Binding EntryDetail}"
-                                       MaxWidth="96"
                                        MinWidth="0"
                                        FontSize="12"
                                        TextTrimming="CharacterEllipsis"

@@ -2,7 +2,10 @@
     <!--
         The two halves of a browsed .kdbx: the folder tree with the search box above it, and the
         detail or edit form beside it. Split out because the pane is what a person lives in once the
-        file is open, and because the import tab it sits on has no more room to grow.
+        file is open, and because the import tab it sits on has no more room to grow. The two share
+        the pane proportionally: a fixed 320px tree column left the detail rail about 187px wide in
+        a 1280px window once the navigation sidebar, the sync rail and the tab strip had taken their
+        width, which squeezed the history-policy boxes to a few pixels each.
 
         Both halves scroll inside themselves, which only works while something above this gives it a
         height to fit: the tree and the form are measured against the row the host hands over, and an
@@ -12,7 +15,7 @@
         strip, the "KeePass KDBX" heading and the top fields of a new entry on the screen in a long
         library.
     -->
-    <Grid ColumnDefinitions="320,*" ColumnSpacing="12">
+    <Grid ColumnDefinitions="2*,3*" ColumnSpacing="12">
         <Border Grid.Column="0" Classes="workspaceTreeRail">
             <DockPanel LastChildFill="True">
                 <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,8">
