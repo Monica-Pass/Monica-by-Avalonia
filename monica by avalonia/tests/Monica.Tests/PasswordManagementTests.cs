@@ -327,9 +327,7 @@ public sealed partial class PasswordManagementTests
         Assert.Equal(1, repositoryRecorder.SavePasswordCallCount);
         Assert.Equal(1, repositoryRecorder.ReplaceCustomFieldsCallCount);
         Assert.Equal(1, repositoryRecorder.GetBoundTotpCallCount);
-        Assert.Equal(1, repositoryRecorder.LogCallCount);
-        Assert.Contains(harness.ViewModel.TimelineEntries, item =>
-            item.OperationType == "CREATE" && item.Title == "New account");
+        Assert.Equal(0, repositoryRecorder.LogCallCount);
     }
 
     [Fact]
@@ -398,7 +396,6 @@ public sealed partial class PasswordManagementTests
         await harness.ViewModel.AddPasswordCommand.ExecuteAsync(null);
 
         var saved = Assert.Single(await harness.Repository.GetPasswordsAsync());
-        Assert.Contains(harness.ViewModel.TimelineEntries, item => item.OperationType == "CREATE" && item.Title == "GitHub");
         Assert.Equal("GitHub", saved.Title);
         Assert.Equal("github.com, https://github.example", saved.Website);
         Assert.Equal("dev@example.com", saved.Username);
@@ -771,7 +768,6 @@ public sealed partial class PasswordManagementTests
         await harness.ViewModel.EditPasswordCommand.ExecuteAsync(harness.ViewModel.Passwords.First(item => item.Id == entry.Id));
 
         var saved = (await harness.Repository.GetPasswordsAsync()).OrderBy(item => item.Id).ToArray();
-        Assert.Contains(harness.ViewModel.TimelineEntries, item => item.OperationType == "UPDATE" && item.Title == "Updated");
         Assert.Equal(2, saved.Length);
         Assert.Equal([entry.Id, sibling.Id], saved.Select(item => item.Id).ToArray());
         Assert.All(saved, item =>
@@ -943,7 +939,6 @@ public sealed partial class PasswordManagementTests
         Assert.Empty(await harness.Repository.GetPasswordsAsync());
         Assert.All(await harness.Repository.GetPasswordsAsync(includeDeleted: true), item => Assert.True(item.IsDeleted));
         Assert.Empty(harness.ViewModel.Passwords);
-        Assert.Contains(harness.ViewModel.TimelineEntries, item => item.OperationType == "DELETE" && item.Title == "Grouped");
     }
 
     [Fact]
@@ -1014,7 +1009,6 @@ public sealed partial class PasswordManagementTests
         Assert.Empty(harness.ViewModel.DeletedPasswords);
         Assert.Single(harness.ViewModel.TotpItems, item => item.BoundPasswordId == first.Id);
         Assert.Single(await harness.Repository.GetSecureItemsByBoundPasswordIdAsync(first.Id));
-        Assert.Contains(harness.ViewModel.TimelineEntries, item => item.OperationType == "RESTORE" && item.Title == "Recoverable");
 
         await harness.ViewModel.DeletePasswordCommand.ExecuteAsync(harness.ViewModel.Passwords.First(item => item.Id == first.Id));
         await harness.ViewModel.DeletePasswordPermanentlyCommand.ExecuteAsync(harness.ViewModel.DeletedPasswords.First(item => item.Id == first.Id));
@@ -1023,7 +1017,6 @@ public sealed partial class PasswordManagementTests
         Assert.Empty(await harness.Repository.GetPasswordsAsync(includeDeleted: true));
         Assert.Empty(await harness.Repository.GetCustomFieldsAsync(first.Id));
         Assert.Empty(await harness.Repository.GetSecureItemsByBoundPasswordIdAsync(first.Id, includeDeleted: true));
-        Assert.Contains(harness.ViewModel.TimelineEntries, item => item.OperationType == "PURGE" && item.Title == "Recoverable");
     }
 
     [Fact]
@@ -1065,58 +1058,6 @@ public sealed partial class PasswordManagementTests
         Assert.Empty(harness.ViewModel.ArchiveSearchText);
         Assert.Empty(harness.ViewModel.RecycleBinSearchText);
         Assert.Single(harness.ViewModel.FilteredDeletedPasswords);
-    }
-
-    [Fact]
-    public void Timeline_search_filters_stable_audit_metadata_and_can_be_cleared()
-    {
-        var harness = CreateHarness();
-        harness.ViewModel.TimelineEntries.Add(new TimelineEntry(
-            "GitHub",
-            "Updated PASSWORD on Desktop",
-            "2026-07-15 09:00",
-            "UPDATE",
-            "PASSWORD"));
-        harness.ViewModel.TimelineEntries.Add(new TimelineEntry(
-            "Backup",
-            "Exported VAULT on Desktop",
-            "2026-07-15 09:05",
-            "EXPORT",
-            "VAULT"));
-
-        harness.ViewModel.TimelineSearchText = "password";
-
-        Assert.Single(harness.ViewModel.FilteredTimelineEntries);
-        Assert.Equal("GitHub", harness.ViewModel.FilteredTimelineEntries.Single().Title);
-        Assert.True(harness.ViewModel.HasTimelineSearchText);
-
-        harness.ViewModel.ClearTimelineSearchCommand.Execute(null);
-
-        Assert.Equal(2, harness.ViewModel.FilteredTimelineEntries.Count());
-        Assert.False(harness.ViewModel.HasTimelineSearchText);
-    }
-
-    [Fact]
-    public async Task Timeline_export_performs_authorized_file_save_with_fresh_content()
-    {
-        var picker = new FakeFileSystemPickerService();
-        var authorization = new CountingExportAuthorizationService();
-        var harness = CreateHarness(fileSystemPickerService: picker, exportAuthorizationService: authorization);
-        harness.Crypto.InitializeSession("timeline export", new byte[16]);
-        harness.ViewModel.TimelineEntries.Add(new TimelineEntry(
-            "=GitHub",
-            "Updated PASSWORD\non Desktop",
-            "2026-07-15 09:00",
-            "UPDATE",
-            "PASSWORD"));
-
-        await harness.ViewModel.SaveTimelineExportCommand.ExecuteAsync(null);
-        await harness.ViewModel.SaveTimelineExportCommand.ExecuteAsync(null);
-
-        Assert.EndsWith(".tsv", picker.SuggestedFileName, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("'=GitHub", picker.SavedContent);
-        Assert.Contains("PASSWORD", picker.SavedContent);
-        Assert.Equal(2, authorization.RequestCount);
     }
 
     [Fact]
@@ -1244,8 +1185,6 @@ public sealed partial class PasswordManagementTests
         Assert.Contains(confirmation.TypedRequests, request =>
             request.Title == harness.ViewModel.L.Get("EmptyRecycleBinConfirmationTitle") &&
             request.RequiredPhrase == harness.ViewModel.L.Get("EmptyRecycleBinConfirmationPhrase"));
-        Assert.Contains(harness.ViewModel.TimelineEntries, item => item.OperationType == "PURGE" && item.Title == first.Title);
-        Assert.Contains(harness.ViewModel.TimelineEntries, item => item.OperationType == "PURGE" && item.Title == second.Title);
     }
 
     [Fact]
@@ -1444,7 +1383,6 @@ public sealed partial class PasswordManagementTests
             Assert.NotNull(item.ArchivedAt);
         });
         Assert.Empty(harness.ViewModel.TotpItems);
-        Assert.Contains(harness.ViewModel.TimelineEntries, item => item.OperationType == "ARCHIVE" && item.Title == "Archive me");
 
         harness.ViewModel.ArchiveSearchText = "archive.example";
         Assert.Equal(2, harness.ViewModel.FilteredArchivedPasswords.Count());
@@ -1462,7 +1400,6 @@ public sealed partial class PasswordManagementTests
             Assert.Null(item.ArchivedAt);
         });
         Assert.Single(harness.ViewModel.TotpItems, item => item.BoundPasswordId == first.Id);
-        Assert.Contains(harness.ViewModel.TimelineEntries, item => item.OperationType == "UNARCHIVE" && item.Title == "Archive me");
 
         await harness.ViewModel.ArchivePasswordCommand.ExecuteAsync(harness.ViewModel.Passwords.First(item => item.Id == first.Id));
         await harness.ViewModel.DeletePasswordCommand.ExecuteAsync(harness.ViewModel.ArchivedPasswords.First(item => item.Id == first.Id));
@@ -3194,7 +3131,6 @@ public sealed partial class PasswordManagementTests
         await harness.ViewModel.StackSelectedPasswordsCommand.ExecuteAsync(null);
 
         var stacked = (await harness.Repository.GetPasswordsAsync()).OrderBy(item => item.Id).ToArray();
-        Assert.Contains(harness.ViewModel.TimelineEntries, item => item.OperationType == "STACK" && item.Title == "GitHub");
         Assert.Equal(2, stacked.Length);
         Assert.NotNull(stacked[0].ReplicaGroupId);
         Assert.Equal(stacked[0].ReplicaGroupId, stacked[1].ReplicaGroupId);
@@ -3366,7 +3302,6 @@ public sealed partial class PasswordManagementTests
         var saved = Assert.Single(await harness.Repository.GetAttachmentsAsync("PASSWORD", entry.Id));
         Assert.Equal("recovery.txt", saved.FileName);
         Assert.True(harness.ViewModel.Passwords.Single().HasAttachments);
-        Assert.Contains(harness.ViewModel.TimelineEntries, item => item.OperationType == "ATTACHMENT" && item.Title == "GitHub");
         Assert.Equal(harness.ViewModel.L.Format("AddedAttachmentFormat", "recovery.txt", "GitHub"), harness.ViewModel.StatusMessage);
     }
 

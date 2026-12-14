@@ -43,7 +43,6 @@ public sealed partial class MainWindowViewModel
         ReplaceNoteImagePreviews([]);
         Generator.ClearSensitiveState();
         Passkeys.ClearSensitiveState();
-        ClearItems(TimelineEntries);
         ClearItems(SecuritySummaryItems);
         ClearItems(SecurityIssueItems);
         ClearItems(WebDavBackupHistory);
@@ -82,7 +81,6 @@ public sealed partial class MainWindowViewModel
         ClearSensitiveImportBuffers();
         ClearSensitiveExportPreviews();
         ExportWalletCsvPreview = "";
-        ExportTimelinePreview = "";
     }
 
     private void ClearCredentialForms()

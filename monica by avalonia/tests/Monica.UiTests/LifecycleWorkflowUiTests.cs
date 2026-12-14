@@ -4,7 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Monica.App;
 using Monica.App.Features.Archive;
 using Monica.App.Features.RecycleBin;
-using Monica.App.Features.Timeline;
 using Monica.App.ViewModels;
 using Monica.Core.Models;
 
@@ -23,7 +22,6 @@ public sealed class LifecycleWorkflowUiTests
     {
         var archive = new ArchiveWorkspaceView();
         var recycleBin = new RecycleBinWorkspaceView();
-        var timeline = new TimelineWorkspaceView();
 
         Assert.NotNull(archive.FindControl<TextBox>("ArchiveSearchBox"));
         Assert.NotNull(archive.FindControl<Button>("ArchiveSearchClearButton"));
@@ -45,12 +43,6 @@ public sealed class LifecycleWorkflowUiTests
         Assert.NotNull(recycleBin.FindControl<Button>("EmptyRecycleBinClearSearchButton"));
         Assert.NotNull(recycleBin.FindControl<Border>("RecycleBinLifecycleCommandSurface"));
         Assert.NotNull(recycleBin.FindControl<Border>("RecycleBinRetentionStatus"));
-        Assert.NotNull(timeline.FindControl<TextBox>("TimelineSearchBox"));
-        Assert.NotNull(timeline.FindControl<Button>("TimelineSearchClearButton"));
-        var timelineList = Assert.IsType<TimelineEntryListView>(
-            timeline.FindControl<TimelineEntryListView>("TimelineEntryListView"));
-        Assert.NotNull(timelineList.EntryList);
-        Assert.NotNull(timelineList.FindControl<Button>("EmptyTimelineClearSearchButton"));
     }
 
     [Fact]
@@ -116,29 +108,22 @@ public sealed class LifecycleWorkflowUiTests
     {
         var archive = new ArchiveWorkspaceView();
         var recycleBin = new RecycleBinWorkspaceView();
-        var timeline = new TimelineWorkspaceView();
 
         archive.UpdateResponsiveLayoutForWidth(680);
         recycleBin.UpdateResponsiveLayoutForWidth(680);
-        timeline.UpdateResponsiveLayoutForWidth(680);
 
         Assert.True(archive.IsNarrowLayout);
         Assert.True(recycleBin.IsNarrowLayout);
-        Assert.True(timeline.IsNarrowLayout);
         Assert.True(archive.FindControl<Border>("ArchiveListRegion")!.IsVisible);
         Assert.False(archive.FindControl<Border>("ArchiveDetailRegion")!.IsVisible);
         Assert.True(recycleBin.FindControl<Border>("RecycleBinListRegion")!.IsVisible);
         Assert.False(recycleBin.FindControl<Border>("RecycleBinDetailRegion")!.IsVisible);
-        Assert.True(timeline.FindControl<Border>("TimelineListRegion")!.IsVisible);
-        Assert.False(timeline.FindControl<Border>("TimelineDetailRegion")!.IsVisible);
 
         archive.UpdateResponsiveLayoutForWidth(1100);
         recycleBin.UpdateResponsiveLayoutForWidth(1100);
-        timeline.UpdateResponsiveLayoutForWidth(1100);
 
         Assert.True(archive.FindControl<Border>("ArchiveDetailRegion")!.IsVisible);
         Assert.True(recycleBin.FindControl<Border>("RecycleBinDetailRegion")!.IsVisible);
-        Assert.True(timeline.FindControl<Border>("TimelineDetailRegion")!.IsVisible);
     }
 
     [Fact]

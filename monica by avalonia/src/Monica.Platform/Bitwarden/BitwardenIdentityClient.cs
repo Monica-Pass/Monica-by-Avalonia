@@ -10,7 +10,6 @@ namespace Monica.Platform.Bitwarden;
 
 internal sealed class BitwardenIdentityClient(HttpClient httpClient, BitwardenEndpointSet endpoints)
 {
-    private const string ClientVersion = "2025.9.1";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
         PropertyNameCaseInsensitive = true
@@ -29,6 +28,7 @@ internal sealed class BitwardenIdentityClient(HttpClient httpClient, BitwardenEn
         {
             Content = JsonContent.Create(new { email = canonicalEmail }, options: JsonOptions)
         };
+        BitwardenClientHeaders.Apply(request);
         using var response = await httpClient.SendAsync(
             request,
             HttpCompletionOption.ResponseHeadersRead,
@@ -102,8 +102,7 @@ internal sealed class BitwardenIdentityClient(HttpClient httpClient, BitwardenEn
         {
             Content = new FormUrlEncodedContent(form)
         };
-        request.Headers.TryAddWithoutValidation("Bitwarden-Client-Name", "desktop");
-        request.Headers.TryAddWithoutValidation("Bitwarden-Client-Version", ClientVersion);
+        BitwardenClientHeaders.Apply(request);
         return request;
     }
 

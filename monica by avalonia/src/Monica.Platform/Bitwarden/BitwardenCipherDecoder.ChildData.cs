@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Monica.Core.Bitwarden;
 using Monica.Core.Models;
@@ -38,7 +39,11 @@ internal sealed partial class BitwardenCipherDecoder
         return source.Select(history => new PasswordHistoryEntry
         {
             Password = DecryptOptional(history.Password, key),
-            LastUsedAt = DateTimeOffset.TryParse(history.LastUsedDate, out var parsed)
+            LastUsedAt = DateTimeOffset.TryParse(
+                history.LastUsedDate,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.RoundtripKind | DateTimeStyles.AllowWhiteSpaces,
+                out var parsed)
                 ? parsed
                 : throw new BitwardenProtocolException("Bitwarden password history contains an invalid date.")
         }).ToArray();

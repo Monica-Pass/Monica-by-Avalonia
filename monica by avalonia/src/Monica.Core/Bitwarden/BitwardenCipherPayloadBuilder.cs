@@ -101,9 +101,7 @@ public static partial class BitwardenCipherPayloadBuilder
                 Username = EncryptOptional(entry.Username, key),
                 Password = EncryptOptional(entry.Password, key),
                 Totp = EncryptOptional(entry.AuthenticatorKey, key),
-                Uris = string.IsNullOrEmpty(entry.Website)
-                    ? null
-                    : [new UriRequestDto { Uri = EncryptOptional(entry.Website, key) }],
+                Uris = BuildUris(entry, customFields, key),
                 Fido2Credentials = BuildPasskeys(entry.PasskeyBindings, key)
             },
             Fields = BuildFields(customFields, key, entry.LoginType),
@@ -119,6 +117,106 @@ public static partial class BitwardenCipherPayloadBuilder
         }
 
         return json;
+    }
+
+    public static BitwardenPayloadRefusalInfo? ExplainSshKey(PasswordEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        if (entry.LoginType != PasswordLoginType.SshKey && entry.BitwardenCipherType != 5)
+        {
+            return Unsupported(BitwardenPayloadRefusal.UnsupportedShape,
+                "Monica can only write back SSH key entries as Bitwarden Type 5 ciphers.");
+        }
+
+        if (entry.HasAttachments)
+        {
+            return Unsupported(BitwardenPayloadRefusal.HasAttachments,
+                "Monica cannot write back a Bitwarden SSH key cipher that has attachments.");
+        }
+
+        if (entry.IsDeleted)
+        {
+            return Unsupported(BitwardenPayloadRefusal.UnsupportedShape,
+                "Monica deletes Bitwarden ciphers through the trash endpoint, not the update payload.");
+        }
+
+        if (string.IsNullOrWhiteSpace(entry.Title))
+        {
+            return Unsupported(BitwardenPayloadRefusal.MissingTitle,
+                "A Bitwarden SSH key cipher requires a title.");
+        }
+
+        return null;
+    }
+
+    public static string BuildSshKeyCipher(
+        PasswordEntry entry,
+        BitwardenSymmetricKey key,
+        IReadOnlyList<CustomField>? customFields = null)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        var refusal = ExplainSshKey(entry);
+        if (refusal is not null)
+        {
+            throw new BitwardenPayloadRefusalException(refusal.Reason, refusal.Message);
+        }
+
+        var (privateKey, publicKey, fingerprint) = ImportExport.BitwardenJsonExporter.ParseSshKeyData(entry.SshKeyData);
+        var payload = new CipherRequestDto
+        {
+            FolderId = string.IsNullOrWhiteSpace(entry.BitwardenFolderId) ? null : entry.BitwardenFolderId,
+            Type = 5,
+            Name = BitwardenCipherStringCrypto.EncryptString(entry.Title.Trim(), key),
+            Notes = EncryptOptional(entry.Notes, key),
+            Favorite = entry.IsFavorite,
+            ArchivedDate = FormatDate(entry.IsArchived ? entry.ArchivedAt ?? entry.UpdatedAt : null),
+            SshKey = new SshKeyRequestDto
+            {
+                PrivateKey = EncryptOptional(privateKey, key),
+                PublicKey = EncryptOptional(publicKey, key),
+                KeyFingerprint = EncryptOptional(fingerprint, key)
+            },
+            Fields = BuildFields(customFields ?? [], key, PasswordLoginType.SshKey)
+        };
+
+        var json = JsonSerializer.Serialize(payload, PayloadOptions);
+        if (Encoding.UTF8.GetByteCount(json) > MaximumPayloadUtf8Bytes)
+        {
+            throw new BitwardenPayloadRefusalException(
+                BitwardenPayloadRefusal.PayloadTooLarge,
+                "Bitwarden cipher payload exceeds the supported size.");
+        }
+
+        return json;
+    }
+
+    private static List<UriRequestDto>? BuildUris(
+        PasswordEntry entry,
+        IReadOnlyList<CustomField> customFields,
+        BitwardenSymmetricKey key)
+    {
+        var rules = PasswordUrlRules.ReadFromCustomFields(customFields);
+        if (rules is { Count: > 0 })
+        {
+            return rules.Select(rule => new UriRequestDto
+            {
+                Uri = EncryptOptional(rule.Url, key),
+                Match = PasswordUrlRules.ToBitwardenMatch(rule.Mode)
+            }).ToList();
+        }
+
+        if (string.IsNullOrEmpty(entry.Website))
+        {
+            return null;
+        }
+
+        var websites = PasswordUrlRules.SplitWebsites(entry.Website);
+        if (websites.Count <= 1)
+        {
+            return [new UriRequestDto { Uri = EncryptOptional(entry.Website, key) }];
+        }
+
+        return websites.Select(uri => new UriRequestDto { Uri = EncryptOptional(uri, key) }).ToList();
     }
 
     private static string? EncryptOptional(string value, BitwardenSymmetricKey key) =>
@@ -322,6 +420,9 @@ internal sealed record CipherRequestDto
     public IdentityRequestDto? Identity { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SshKeyRequestDto? SshKey { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<FieldRequestDto>? Fields { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -407,4 +508,16 @@ internal sealed record PasswordHistoryRequestDto
     public string? Password { get; init; }
 
     public required string LastUsedDate { get; init; }
+}
+
+internal sealed record SshKeyRequestDto
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PrivateKey { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PublicKey { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? KeyFingerprint { get; init; }
 }

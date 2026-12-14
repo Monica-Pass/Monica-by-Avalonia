@@ -24,13 +24,13 @@ public sealed partial class ImportExportService
         IReadOnlyDictionary<long, IReadOnlyList<CustomField>>? passwordCustomFields = null)
     {
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
-        using var csv = new CsvWriter(writer, CreateCsvConfiguration());
+        using var csv = CsvWriter.Create(writer, CreateCsvWriterOptions(), leaveOpen: true);
         foreach (var header in PasswordCsvHeaders)
         {
             csv.WriteField(header);
         }
 
-        csv.NextRecord();
+        csv.EndRecord();
         foreach (var password in passwords)
         {
             csv.WriteField(password.Title);
@@ -52,16 +52,17 @@ public sealed partial class ImportExportService
                 ? fields.FirstOrDefault(field => string.Equals(field.Title, ApiKeyEntryFields.ApiUrl, StringComparison.Ordinal))?.Value ?? ""
                 : "";
             csv.WriteField(apiKeyUrl);
-            csv.NextRecord();
+            csv.EndRecord();
         }
 
+        csv.Flush();
         return writer.ToString();
     }
 
     public string ExportTotpCsv(IEnumerable<SecureItem> secureItems)
     {
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
-        using var csv = new CsvWriter(writer, CreateCsvConfiguration());
+        using var csv = CsvWriter.Create(writer, CreateCsvWriterOptions(), leaveOpen: true);
         WriteSecureItemHeaders(csv);
         foreach (var item in secureItems.Where(item => item.ItemType == VaultItemType.Totp))
         {
@@ -74,13 +75,14 @@ public sealed partial class ImportExportService
             WriteSecureItemRow(csv, item, "TOTP", TotpDataResolver.ToItemData(data), "");
         }
 
+        csv.Flush();
         return writer.ToString();
     }
 
     public string ExportNoteCsv(IEnumerable<SecureItem> secureItems)
     {
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
-        using var csv = new CsvWriter(writer, CreateCsvConfiguration());
+        using var csv = CsvWriter.Create(writer, CreateCsvWriterOptions(), leaveOpen: true);
         WriteSecureItemHeaders(csv);
         foreach (var item in secureItems.Where(item => item.ItemType == VaultItemType.Note))
         {
@@ -94,13 +96,14 @@ public sealed partial class ImportExportService
             WriteSecureItemRow(csv, item, "NOTE", payload.ItemData, payload.ImagePaths, payload.Title, payload.NotesCache);
         }
 
+        csv.Flush();
         return writer.ToString();
     }
 
     public string ExportWalletCsv(IEnumerable<SecureItem> secureItems)
     {
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
-        using var csv = new CsvWriter(writer, CreateCsvConfiguration());
+        using var csv = CsvWriter.Create(writer, CreateCsvWriterOptions(), leaveOpen: true);
         WriteSecureItemHeaders(csv);
         foreach (var item in secureItems.Where(item => item.ItemType is VaultItemType.BankCard or VaultItemType.Document or
                      VaultItemType.BillingAddress or VaultItemType.PaymentAccount))
@@ -109,6 +112,7 @@ public sealed partial class ImportExportService
             WriteSecureItemRow(csv, item, type, data, imagePaths);
         }
 
+        csv.Flush();
         return writer.ToString();
     }
 
@@ -119,7 +123,7 @@ public sealed partial class ImportExportService
             csv.WriteField(header);
         }
 
-        csv.NextRecord();
+        csv.EndRecord();
     }
 
     private static void WriteSecureItemRow(
@@ -140,7 +144,7 @@ public sealed partial class ImportExportService
         csv.WriteField(imagePaths);
         csv.WriteField(item.CreatedAt.ToUnixTimeMilliseconds());
         csv.WriteField(item.UpdatedAt.ToUnixTimeMilliseconds());
-        csv.NextRecord();
+        csv.EndRecord();
     }
 
     private static (string Type, string Data, string ImagePaths) CreateWalletCsvPayload(SecureItem item)

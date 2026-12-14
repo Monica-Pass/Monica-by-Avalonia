@@ -220,7 +220,7 @@ public sealed class ColdStartupPerformanceTests(ITestOutputHelper output)
         string[] sections =
         [
             "Passwords", "Notes", "Totp", "Cards", "Generator", "Archive", "RecycleBin",
-            "Settings", "Sync", "Mdbx", "Timeline", "DatabaseManagement", "SecurityAnalysis"
+            "Settings", "Sync", "Mdbx", "DatabaseManagement", "SecurityAnalysis"
         ];
         var measurements = new List<string>(sections.Length);
         var overBudget = new List<string>();

@@ -47,7 +47,7 @@ public sealed partial class PasswordDetailViewModel
         var totpData = TotpDataResolver.FromAuthenticatorKey(entry.AuthenticatorKey, entry.Title, entry.Username);
         if (totpData is not null)
         {
-            var code = totpService.GenerateCode(totpData.Secret, totpData.Period, totpData.Digits, totpData.OtpType, totpData.Counter);
+            var code = totpService.GenerateCode(totpData.Secret, totpData.Period, totpData.Digits, totpData.OtpType, totpData.Counter, totpData.Algorithm);
             AddGroup(groups, localization.Get("SecurityVerification"), true,
                 Field(localization.Get("TotpCode"), code),
                 Field(

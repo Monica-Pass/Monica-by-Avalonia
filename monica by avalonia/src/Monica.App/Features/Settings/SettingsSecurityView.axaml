@@ -5,11 +5,22 @@
         <StackPanel>
             <fa:FASettingsExpanderItem Content="{Binding L.WindowCaptureProtection}" Description="{Binding L.WindowCaptureProtectionDescription}">
                 <fa:FASettingsExpanderItem.Footer>
-                    <ToggleSwitch x:Name="WindowCaptureProtectionToggle"
-                                  IsChecked="{Binding WindowCaptureProtectionEnabled}"
-                                  OnContent="{Binding L.FeatureEnabled}"
-                                  OffContent="{Binding L.FeatureDisabled}"
-                                  AutomationProperties.Name="{Binding L.WindowCaptureProtection}" />
+                    <StackPanel Spacing="4" HorizontalAlignment="Right">
+                        <ToggleSwitch x:Name="WindowCaptureProtectionToggle"
+                                      IsChecked="{Binding WindowCaptureProtectionEnabled}"
+                                      OnContent="{Binding L.FeatureEnabled}"
+                                      OffContent="{Binding L.FeatureDisabled}"
+                                      HorizontalAlignment="Right"
+                                      AutomationProperties.Name="{Binding L.WindowCaptureProtection}" />
+                        <TextBlock x:Name="WindowCaptureProtectionOffWarning"
+                                   Text="{Binding WindowCaptureProtectionOffWarningText}"
+                                   IsVisible="{Binding !WindowCaptureProtectionEnabled}"
+                                   Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                   FontSize="12"
+                                   MaxWidth="320"
+                                   TextWrapping="Wrap"
+                                   HorizontalAlignment="Right" />
+                    </StackPanel>
                 </fa:FASettingsExpanderItem.Footer>
             </fa:FASettingsExpanderItem>
             <fa:FASettingsExpanderItem Content="{Binding L.AutoLock}" Description="{Binding L.AutoLockDescription}">

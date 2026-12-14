@@ -17,6 +17,45 @@ public sealed class BillingAddressWalletData
     [JsonPropertyName("email")] public string Email { get; set; } = "";
     [JsonPropertyName("isDefault")] public bool IsDefault { get; set; }
     [JsonPropertyName("imagePaths")] public List<string> ImagePaths { get; set; } = [];
+
+    [JsonPropertyName("firstName")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FirstName { get; set; }
+
+    [JsonPropertyName("middleName")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MiddleName { get; set; }
+
+    [JsonPropertyName("lastName")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LastName { get; set; }
+
+    [JsonPropertyName("addressLine3")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AddressLine3 { get; set; }
+
+    [JsonPropertyName("district")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? District { get; set; }
+
+    [JsonPropertyName("homeEmail")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? HomeEmail { get; set; }
+
+    [JsonPropertyName("homePhone")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? HomePhone { get; set; }
+
+    [JsonPropertyName("workEmail")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? WorkEmail { get; set; }
+
+    [JsonPropertyName("workPhone")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? WorkPhone { get; set; }
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
 }
 
 public sealed class PaymentAccountWalletData
@@ -39,6 +78,9 @@ public sealed class PaymentAccountWalletData
     [JsonPropertyName("currency")] public string Currency { get; set; } = "";
     [JsonPropertyName("isDefault")] public bool IsDefault { get; set; }
     [JsonPropertyName("imagePaths")] public List<string> ImagePaths { get; set; } = [];
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
 }
 
 public static partial class WalletItemDataCodec
@@ -57,8 +99,8 @@ public static partial class WalletItemDataCodec
         return data;
     }
 
-    public static string EncodeBillingAddress(BillingAddressWalletData data) => JsonSerializer.Serialize<BillingAddressWalletData>(data, WalletNoteJsonContext.Default.BillingAddressWalletData);
-    public static string EncodePaymentAccount(PaymentAccountWalletData data) => JsonSerializer.Serialize<PaymentAccountWalletData>(data, WalletNoteJsonContext.Default.PaymentAccountWalletData);
+    public static string EncodeBillingAddress(BillingAddressWalletData data) => JsonSerializer.Serialize(data, WalletNoteJsonContext.Default.BillingAddressWalletData);
+    public static string EncodePaymentAccount(PaymentAccountWalletData data) => JsonSerializer.Serialize(data, WalletNoteJsonContext.Default.PaymentAccountWalletData);
 
     private static void MergeExtendedImagePaths(List<string> target, string fallback)
     {

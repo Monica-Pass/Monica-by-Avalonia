@@ -189,6 +189,7 @@ internal sealed class BitwardenMutationHttpTransport : IBitwardenOwnedMutationTr
         var accessToken = _accessToken ?? throw new ObjectDisposedException(nameof(BitwardenMutationHttpTransport));
         var request = new HttpRequestMessage(method, uri);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Encoding.UTF8.GetString(accessToken));
+        BitwardenClientHeaders.Apply(request);
         if (!string.IsNullOrWhiteSpace(idempotencyKey))
         {
             request.Headers.TryAddWithoutValidation("Idempotency-Key", idempotencyKey);

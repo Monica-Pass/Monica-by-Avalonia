@@ -27,8 +27,7 @@ public partial class UnlockedShellView : UserControl
     private static readonly DeferredNavigationItem[] DeferredToolItems =
     [
         new("L.Generator", "Generator", Symbol.Sparkle),
-        new("L.SecurityAnalysis", "SecurityAnalysis", Symbol.Shield),
-        new("L.Timeline", "Timeline", Symbol.Clock)
+        new("L.SecurityAnalysis", "SecurityAnalysis", Symbol.Shield)
     ];
 
     private static readonly DeferredNavigationItem[] DeferredStorageItems =

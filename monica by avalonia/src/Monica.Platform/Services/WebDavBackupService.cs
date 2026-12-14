@@ -106,8 +106,13 @@ public sealed partial class WebDavBackupService : IWebDavBackupService
         using var client = CreateClient(profile);
         var path = NormalizeRemotePath(profile.RootPath, relativePath);
         await EnsureCollectionAsync(client, path, cancellationToken).ConfigureAwait(false);
-        using var payload = new StringContent(content, Encoding.UTF8, "application/json");
-        using var response = await client.PutAsync(ToRequestPath(path), payload, cancellationToken).ConfigureAwait(false);
+        using var response = await SendWithRetryAsync(
+            client,
+            () => new HttpRequestMessage(HttpMethod.Put, ToRequestPath(path))
+            {
+                Content = new StringContent(content, Encoding.UTF8, "application/json")
+            },
+            cancellationToken).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
             throw new InvalidOperationException($"WebDAV PUT failed for '{path}' with status {(int)response.StatusCode}.");
@@ -118,11 +123,11 @@ public sealed partial class WebDavBackupService : IWebDavBackupService
     {
         using var client = CreateClient(profile);
         var path = NormalizeRemotePath(profile.RootPath, relativePath);
-        using var request = new HttpRequestMessage(HttpMethod.Get, ToRequestPath(path));
-        using var response = await client.SendAsync(
-            request,
-            HttpCompletionOption.ResponseHeadersRead,
-            cancellationToken).ConfigureAwait(false);
+        using var response = await SendWithRetryAsync(
+            client,
+            () => new HttpRequestMessage(HttpMethod.Get, ToRequestPath(path)),
+            cancellationToken,
+            HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
             throw new InvalidOperationException($"WebDAV GET failed for '{path}' with status {(int)response.StatusCode}.");
@@ -176,18 +181,79 @@ public sealed partial class WebDavBackupService : IWebDavBackupService
         var segments = normalizedPath[..slashIndex]
             .Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var collectionPath = "";
-        foreach (var segment in segments)
+        for (var i = 0; i < segments.Length; i++)
         {
-            collectionPath += "/" + segment;
-            using var request = new HttpRequestMessage(new HttpMethod("MKCOL"), ToRequestPath(collectionPath));
-            using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
-            if (response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.MethodNotAllowed)
+            collectionPath += "/" + segments[i];
+            var isParentSegment = i < segments.Length - 1;
+            using var response = await SendWithRetryAsync(
+                client,
+                () => new HttpRequestMessage(new HttpMethod("MKCOL"), ToRequestPath(collectionPath)),
+                cancellationToken).ConfigureAwait(false);
+            if (response.IsSuccessStatusCode ||
+                response.StatusCode == HttpStatusCode.MethodNotAllowed ||
+                response.StatusCode is HttpStatusCode.MovedPermanently or HttpStatusCode.Found or HttpStatusCode.TemporaryRedirect or HttpStatusCode.PermanentRedirect ||
+                (isParentSegment && response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Conflict))
             {
                 continue;
             }
 
             throw new InvalidOperationException($"WebDAV MKCOL failed for '{collectionPath}' with status {(int)response.StatusCode}.");
         }
+    }
+
+    private static async Task<HttpResponseMessage> SendWithRetryAsync(
+        HttpClient client,
+        Func<HttpRequestMessage> requestFactory,
+        CancellationToken cancellationToken,
+        HttpCompletionOption completionOption = HttpCompletionOption.ResponseContentRead)
+    {
+        const int maxAttempts = 3;
+        for (var attempt = 1; ; attempt++)
+        {
+            using var request = requestFactory();
+            HttpResponseMessage? response = null;
+            try
+            {
+                response = await client.SendAsync(request, completionOption, cancellationToken).ConfigureAwait(false);
+                if (attempt >= maxAttempts || !IsTransientStatus(response.StatusCode))
+                {
+                    return response;
+                }
+
+                var delay = ResolveRetryDelay(response, attempt);
+                response.Dispose();
+                await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
+            }
+            catch (HttpRequestException) when (attempt < maxAttempts)
+            {
+                response?.Dispose();
+                await Task.Delay(TimeSpan.FromMilliseconds(250 * attempt), cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private static bool IsTransientStatus(HttpStatusCode statusCode) =>
+        statusCode is HttpStatusCode.TooManyRequests or HttpStatusCode.BadGateway or
+            HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout;
+
+    private static TimeSpan ResolveRetryDelay(HttpResponseMessage response, int attempt)
+    {
+        var retryAfter = response.Headers.RetryAfter;
+        if (retryAfter?.Delta is { } delta && delta > TimeSpan.Zero)
+        {
+            return delta <= TimeSpan.FromSeconds(5) ? delta : TimeSpan.FromSeconds(5);
+        }
+
+        if (retryAfter?.Date is { } date)
+        {
+            var remaining = date - DateTimeOffset.UtcNow;
+            if (remaining > TimeSpan.Zero)
+            {
+                return remaining <= TimeSpan.FromSeconds(5) ? remaining : TimeSpan.FromSeconds(5);
+            }
+        }
+
+        return TimeSpan.FromMilliseconds(250 * attempt);
     }
 
     private static string ToRequestPath(string normalizedPath) => normalizedPath.TrimStart('/');

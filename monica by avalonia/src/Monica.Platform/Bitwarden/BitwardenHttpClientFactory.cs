@@ -33,11 +33,13 @@ public sealed class BitwardenHttpClientFactory : IBitwardenHttpClientFactory
             SslOptions = BuildSslOptions(tls, clientCertificatePassword)
         };
 
-        return new HttpClient(handler, disposeHandler: true)
+        var client = new HttpClient(handler, disposeHandler: true)
         {
             Timeout = TimeSpan.FromSeconds(60),
             MaxResponseContentBufferSize = BitwardenHttpLimits.MaximumResponseBytes
         };
+        BitwardenClientHeaders.ApplyDefaultHeaders(client);
+        return client;
     }
 
     private static SslClientAuthenticationOptions BuildSslOptions(

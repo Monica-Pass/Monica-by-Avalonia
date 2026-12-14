@@ -14,6 +14,19 @@ public interface IImportExportService
         IReadOnlyDictionary<long, IReadOnlyList<SecureItemAttachmentExport>>? secureItemAttachments = null);
     MonicaExportPackage ImportJson(string json);
     BitwardenJsonImportSnapshot ImportBitwardenJson(string json);
+    bool IsEncryptedBitwardenJson(string json) => new BitwardenJsonImporter().IsEncrypted(json);
+    BitwardenJsonImportSnapshot ImportBitwardenJson(string json, string? password) =>
+        string.IsNullOrEmpty(password) ? ImportBitwardenJson(json) : new BitwardenJsonImporter().Parse(json, password);
+    string ExportBitwardenJson(
+        IEnumerable<PasswordEntry> passwords,
+        IEnumerable<SecureItem> secureItems,
+        IEnumerable<Category>? categories = null,
+        IReadOnlyDictionary<long, IReadOnlyList<CustomField>>? passwordCustomFields = null,
+        IReadOnlyDictionary<long, IReadOnlyList<PasswordHistoryEntry>>? passwordHistory = null,
+        string? encryptionPassword = null) =>
+        BitwardenJsonExporter.Export(passwords, secureItems, categories, passwordCustomFields, passwordHistory, encryptionPassword);
+    IReadOnlyList<SecureItem> ImportBitwardenAuthenticatorCsv(string csv) =>
+        new ImportExportService().ImportBitwardenAuthenticatorCsv(csv);
     string ExportPasswordCsv(
         IEnumerable<PasswordEntry> passwords,
         IReadOnlyDictionary<long, IReadOnlyList<CustomField>>? passwordCustomFields = null);

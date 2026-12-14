@@ -27,6 +27,19 @@
                     </StackPanel>
                 </fa:FASettingsExpanderItem.Footer>
             </fa:FASettingsExpanderItem>
+            <fa:FASettingsExpander Header="{Binding OpenSourceLicensesTitle}" Description="{Binding OpenSourceLicensesDescription}">
+                <fa:FASettingsExpanderItem>
+                    <TextBox x:Name="OpenSourceLicensesTextBox"
+                             Text="{Binding OpenSourceLicensesText}"
+                             IsReadOnly="True"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             MaxHeight="260"
+                             FontFamily="Consolas"
+                             FontSize="12"
+                             AutomationProperties.Name="{Binding OpenSourceLicensesTitle}" />
+                </fa:FASettingsExpanderItem>
+            </fa:FASettingsExpander>
         </StackPanel>
     </Border>
     </StackPanel>

@@ -32,6 +32,7 @@ public sealed class BitwardenSyncTransport(
             request.Headers.Authorization = new AuthenticationHeaderValue(
                 "Bearer",
                 Encoding.UTF8.GetString(accessToken));
+            BitwardenClientHeaders.Apply(request);
             using var response = await client.SendAsync(
                 request,
                 HttpCompletionOption.ResponseHeadersRead,

@@ -17,7 +17,6 @@ using Monica.App.Features.RecycleBin;
 using Monica.App.Features.SecurityAnalysis;
 using Monica.App.Features.Settings;
 using Monica.App.Features.Sync;
-using Monica.App.Features.Timeline;
 using Monica.App.Features.Unlock;
 using Monica.App.Features.Vault;
 using Monica.App.Features.Wallet;
@@ -54,7 +53,6 @@ public sealed class UiArchitectureTests
             new SettingsWorkspaceView(),
             new SyncWorkspaceView(),
             new MdbxWorkspaceView(),
-            new TimelineWorkspaceView(),
             new DatabaseManagementWorkspaceView(),
             new SecurityAnalysisWorkspaceView()
         ];
@@ -107,7 +105,7 @@ public sealed class UiArchitectureTests
             Assert.Equal(
                 [
                     "Vault", "Passwords", "Notes", "Totp", "Passkeys", "Cards", "Generator", "SecurityAnalysis",
-                    "Timeline", "Archive", "RecycleBin", "Mdbx",
+                    "Archive", "RecycleBin", "Mdbx",
                     "DatabaseManagement", "Sync", "Settings", "Lock"
                 ],
                 navigationTags);
@@ -129,13 +127,13 @@ public sealed class UiArchitectureTests
             Assert.Same(libraryView, workspaceHost.CurrentWorkspace);
             AssertSingleSelectedRailItem(navigation, "Notes");
 
-            var timelineItem = navigation.MenuItems
+            var securityItem = navigation.MenuItems
                 .OfType<FANavigationViewItem>()
-                .Single(item => string.Equals(item.Tag?.ToString(), "Timeline", StringComparison.Ordinal));
-            viewModel.SelectedSection = "Timeline";
+                .Single(item => string.Equals(item.Tag?.ToString(), "SecurityAnalysis", StringComparison.Ordinal));
+            viewModel.SelectedSection = "SecurityAnalysis";
             Dispatcher.UIThread.RunJobs();
-            Assert.Same(timelineItem, navigation.SelectedItem);
-            AssertSingleSelectedRailItem(navigation, "Timeline");
+            Assert.Same(securityItem, navigation.SelectedItem);
+            AssertSingleSelectedRailItem(navigation, "SecurityAnalysis");
 
             var shell = Assert.Single(window.GetVisualDescendants().OfType<Monica.App.Features.UnlockedShellView>());
             shell.ActivateNavigationTag("Lock");
@@ -299,7 +297,6 @@ public sealed class UiArchitectureTests
             new SettingsWorkspaceView(),
             new SyncWorkspaceView(),
             new MdbxWorkspaceView(),
-            new TimelineWorkspaceView(),
             new DatabaseManagementWorkspaceView()
         ];
 

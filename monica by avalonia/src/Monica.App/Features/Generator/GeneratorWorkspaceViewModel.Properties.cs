@@ -9,6 +9,7 @@ namespace Monica.App.ViewModels;
 public sealed partial class GeneratorWorkspaceViewModel
 {
     private const int MaxGeneratorHistoryItems = 8;
+    private const int MaxRetainedGeneratorHistoryItems = 50;
     private const string GeneratorModeRandom = "random";
     private const string GeneratorModePassphrase = "passphrase";
     private const string GeneratorModePin = "pin";
@@ -33,6 +34,10 @@ public sealed partial class GeneratorWorkspaceViewModel
     public ObservableCollection<SettingsChoice> GeneratorModeOptions { get; } = [];
     public ObservableCollection<SettingsChoice> GeneratorTemplateOptions { get; } = [];
     public ObservableCollection<GeneratorHistoryItem> GeneratedPasswordHistory { get; } = [];
+    public ObservableCollection<GeneratorHistoryItem> FilteredGeneratedPasswordHistory { get; } = [];
+
+    [ObservableProperty]
+    private string _selectedGeneratorHistoryFilter = "All";
 
     [ObservableProperty]
     private string _generatedPassword = "";
@@ -149,6 +154,11 @@ public sealed partial class GeneratorWorkspaceViewModel
                 _localization,
                 _passwordGenerator.Analyze(GeneratedPassword));
         }
+    }
+
+    partial void OnSelectedGeneratorHistoryFilterChanged(string value)
+    {
+        RebuildFilteredGeneratorHistory();
     }
 
     partial void OnGeneratedPasswordChanged(string value)

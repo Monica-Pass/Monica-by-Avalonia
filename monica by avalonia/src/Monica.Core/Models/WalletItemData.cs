@@ -31,6 +31,49 @@ public sealed class DocumentWalletData
 
     [JsonPropertyName("additionalInfo")]
     public string AdditionalInfo { get; set; } = "";
+
+    [JsonPropertyName("firstName")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FirstName { get; set; }
+
+    [JsonPropertyName("middleName")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MiddleName { get; set; }
+
+    [JsonPropertyName("lastName")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LastName { get; set; }
+
+    [JsonPropertyName("district")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? District { get; set; }
+
+    [JsonPropertyName("address3")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Address3 { get; set; }
+
+    [JsonPropertyName("homeEmail")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? HomeEmail { get; set; }
+
+    [JsonPropertyName("homePhone")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? HomePhone { get; set; }
+
+    [JsonPropertyName("workEmail")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? WorkEmail { get; set; }
+
+    [JsonPropertyName("workPhone")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? WorkPhone { get; set; }
+
+    [JsonPropertyName("walletTemplate")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? WalletTemplate { get; set; }
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
 }
 
 public sealed class BankCardWalletData
@@ -67,15 +110,29 @@ public sealed class BankCardWalletData
 
     [JsonPropertyName("nickname")]
     public string Nickname { get; set; } = "";
+
+    [JsonPropertyName("bankBranch")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BankBranch { get; set; }
+
+    [JsonPropertyName("cardholderFirstName")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CardholderFirstName { get; set; }
+
+    [JsonPropertyName("cardholderMiddleName")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CardholderMiddleName { get; set; }
+
+    [JsonPropertyName("cardholderLastName")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CardholderLastName { get; set; }
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
 }
 
 public static partial class WalletItemDataCodec
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        WriteIndented = false
-    };
-
     public static DocumentWalletData DecodeDocument(SecureItem item)
     {
         var data = JsonSerializer.Deserialize(item.ItemData, WalletNoteJsonContext.Default.DocumentWalletData) ?? new DocumentWalletData();
@@ -91,10 +148,10 @@ public static partial class WalletItemDataCodec
     }
 
     public static string EncodeDocument(DocumentWalletData data) =>
-        JsonSerializer.Serialize<DocumentWalletData>(data, WalletNoteJsonContext.Default.DocumentWalletData);
+        JsonSerializer.Serialize(data, WalletNoteJsonContext.Default.DocumentWalletData);
 
     public static string EncodeBankCard(BankCardWalletData data) =>
-        JsonSerializer.Serialize<BankCardWalletData>(data, WalletNoteJsonContext.Default.BankCardWalletData);
+        JsonSerializer.Serialize(data, WalletNoteJsonContext.Default.BankCardWalletData);
 
     public static string EncodeImagePaths(IEnumerable<string> imagePaths) =>
         JsonSerializer.Serialize(NormalizeImagePaths(imagePaths), WalletNoteJsonContext.Default.ListString);
@@ -115,7 +172,6 @@ public static partial class WalletItemDataCodec
             return NormalizeImagePaths(imagePaths.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
         }
     }
-
 
     private static void MergeImagePaths(List<string> target, string fallbackImagePaths)
     {

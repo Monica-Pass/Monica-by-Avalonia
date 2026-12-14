@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Monica.App.Services;
 using Monica.Core.Models;
+using Monica.Core.Services;
 
 namespace Monica.App.ViewModels;
 
@@ -28,20 +29,22 @@ public sealed partial class MainWindowViewModel
             hasCompromisedResults,
             issues,
             cancellationToken);
-        var weakCount = AddWeakPasswordIssues(snapshots, issues, cancellationToken);
-        var duplicatePasswordCount = AddDuplicatePasswordIssues(snapshots, issues, cancellationToken);
-        var duplicateWebsiteCount = AddDuplicateWebsiteIssues(snapshots, issues, cancellationToken);
+        var (weakCount, mediumCount) = AddWeakAndMediumPasswordIssues(snapshots, issues, cancellationToken);
+        var (duplicatePasswordCount, duplicatePasswordExtras) = AddDuplicatePasswordIssues(snapshots, issues, cancellationToken);
+        var duplicateWebsiteExtras = AddDuplicateWebsiteIssues(snapshots, issues, cancellationToken);
         var missingTwoFactorCount = AddMissingTwoFactorIssues(snapshots, issues, cancellationToken);
-        var staleCount = AddStalePasswordIssues(snapshots, issues, cancellationToken);
+        var inactivePasskeyCount = CountInactivePasskeys(snapshots, cancellationToken);
+        _ = AddStalePasswordIssues(snapshots, issues, cancellationToken);
 
-        var totalPenalty =
-            compromisedCount * 10 +
-            weakCount * 4 +
-            duplicatePasswordCount * 6 +
-            duplicateWebsiteCount * 2 +
-            missingTwoFactorCount * 2 +
-            staleCount;
-        var score = Math.Clamp(100 - totalPenalty, 0, 100);
+        var score = SecurityScoreCalculator.Calculate(new SecurityScoreInput(
+            TotalPasswords: snapshots.Count,
+            DuplicatePasswordExtras: duplicatePasswordExtras,
+            DuplicateUrlExtras: duplicateWebsiteExtras,
+            WeakPasswords: weakCount,
+            MediumPasswords: mediumCount,
+            CompromisedPasswords: compromisedCount,
+            AccountsMissing2Fa: missingTwoFactorCount,
+            InactivePasskeys: inactivePasskeyCount));
         var analyzed = snapshots.Count > 0;
         var summaries = new[]
         {
@@ -104,49 +107,57 @@ public sealed partial class MainWindowViewModel
         return count;
     }
 
-    private int AddWeakPasswordIssues(
+    private (int WeakCount, int MediumCount) AddWeakAndMediumPasswordIssues(
         IReadOnlyList<SecurityPasswordSnapshot> snapshots,
         List<SecurityIssueItem> issues,
         CancellationToken cancellationToken)
     {
-        var count = 0;
+        var weakCount = 0;
+        var mediumCount = 0;
         foreach (var snapshot in snapshots)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (string.IsNullOrWhiteSpace(snapshot.PlainPassword)) continue;
             var strength = _passwordGenerator.Analyze(snapshot.PlainPassword);
+            if (strength.Score == 2)
+            {
+                mediumCount++;
+            }
             if (strength.Score > 2) continue;
-            count++;
+            weakCount++;
             issues.Add(new SecurityIssueItem(snapshot.Entry.Title,
                 _localization.Format("WeakPasswordIssueFormat", PasswordStrengthLocalization.Label(_localization, strength.Label)),
                 _localization.WeakPasswords, _localization.Get("HighSeverity"), SecurityIssueSeverityLevel.High,
                 snapshot.Entry.Id, snapshot.Entry, 30));
         }
-        return count;
+        return (weakCount, mediumCount);
     }
 
-    private int AddDuplicatePasswordIssues(
+    private (int AffectedCount, int ExtraCount) AddDuplicatePasswordIssues(
         IReadOnlyList<SecurityPasswordSnapshot> snapshots,
         List<SecurityIssueItem> issues,
         CancellationToken cancellationToken)
     {
-        var count = 0;
+        var affectedCount = 0;
+        var extraCount = 0;
         foreach (var group in snapshots.Where(item => !string.IsNullOrWhiteSpace(item.PlainPassword))
                      .GroupBy(item => item.PlainPassword, StringComparer.Ordinal).Where(group => group.Count() > 1))
         {
             cancellationToken.ThrowIfCancellationRequested();
+            var groupCount = group.Count();
+            extraCount += groupCount - 1;
             var titles = string.Join(", ", group.Select(item => item.Entry.Title).Distinct().Take(3));
             foreach (var snapshot in group)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                count++;
+                affectedCount++;
                 issues.Add(new SecurityIssueItem(snapshot.Entry.Title,
-                    _localization.Format("DuplicatePasswordIssueFormat", group.Count(), titles),
+                    _localization.Format("DuplicatePasswordIssueFormat", groupCount, titles),
                     _localization.DuplicatePasswords, _localization.Get("HighSeverity"), SecurityIssueSeverityLevel.High,
                     snapshot.Entry.Id, snapshot.Entry, 28));
             }
         }
-        return count;
+        return (affectedCount, extraCount);
     }
 
     private int AddDuplicateWebsiteIssues(
@@ -157,23 +168,47 @@ public sealed partial class MainWindowViewModel
         var websites = snapshots.SelectMany(snapshot => snapshot.NormalizedWebsites.Select(website => new WebsiteSnapshot(snapshot.Entry, website)))
             .GroupBy(item => item.Website, StringComparer.OrdinalIgnoreCase)
             .Where(group => group.Select(item => item.Entry.Id).Distinct().Count() > 1);
-        var count = 0;
+        var extraCount = 0;
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var group in websites)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var entries = group.GroupBy(item => item.Entry.Id).Select(item => item.First().Entry).ToArray();
+            extraCount += Math.Max(0, entries.Length - 1);
             foreach (var entry in entries)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!seen.Add($"{entry.Id}:{group.Key}")) continue;
-                count++;
                 issues.Add(new SecurityIssueItem(entry.Title,
                     _localization.Format("DuplicateWebsiteIssueFormat", group.Key, entries.Length),
                     _localization.DuplicateWebsites, _localization.Get("MediumSeverity"), SecurityIssueSeverityLevel.Medium,
                     entry.Id, entry, 18));
             }
         }
+        return extraCount;
+    }
+
+    private static int CountInactivePasskeys(
+        IReadOnlyList<SecurityPasswordSnapshot> snapshots,
+        CancellationToken cancellationToken)
+    {
+        var count = 0;
+        foreach (var snapshot in snapshots)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!string.IsNullOrWhiteSpace(snapshot.Entry.PasskeyBindings) ||
+                snapshot.Entry.LoginType is not PasswordLoginType.Password ||
+                snapshot.NormalizedWebsites.Length == 0)
+            {
+                continue;
+            }
+
+            if (snapshot.NormalizedWebsites.Any(PasskeySupportCatalog.SupportsPasskeys))
+            {
+                count++;
+            }
+        }
+
         return count;
     }
 

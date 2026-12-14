@@ -85,7 +85,6 @@ public sealed class BackgroundTransientSecretUiTests
         viewModel.ExportTotpCsvPreview = "totp-export-secret";
         viewModel.ExportAegisPreview = "aegis-export-secret";
         viewModel.ExportWalletCsvPreview = "wallet-export-secret";
-        viewModel.ExportTimelinePreview = "timeline-export-secret";
 
         viewModel.Generator.GeneratedPassword = "retained-generator-secret";
         viewModel.Generator.GeneratedPasswordHistory.Add(new GeneratorHistoryItem(
@@ -125,6 +124,5 @@ public sealed class BackgroundTransientSecretUiTests
         Assert.Equal("", viewModel.ExportTotpCsvPreview);
         Assert.Equal("", viewModel.ExportAegisPreview);
         Assert.Equal("", viewModel.ExportWalletCsvPreview);
-        Assert.Equal("", viewModel.ExportTimelinePreview);
     }
 }

@@ -49,10 +49,13 @@ public static class TotpDataResolver
             var period = GetInt(root, "period") ?? DefaultPeriod;
             var digits = GetInt(root, "digits") ?? DefaultDigits;
             var counter = GetLong(root, "counter") ?? 0;
+            var pin = GetString(root, "pin") ?? "";
+            var link = GetString(root, "link") ?? "";
+            var associatedApp = GetString(root, "associatedApp") ?? "";
 
             if (!string.IsNullOrWhiteSpace(secret) || !string.IsNullOrWhiteSpace(issuer) || !string.IsNullOrWhiteSpace(accountName))
             {
-                return Normalize(new TotpData(secret, issuer, accountName, period, digits, algorithm, otpType, counter));
+                return Normalize(new TotpData(secret, issuer, accountName, period, digits, algorithm, otpType, counter, pin, link, associatedApp));
             }
         }
         catch (JsonException)
@@ -83,11 +86,6 @@ public static class TotpDataResolver
         var otpType = NormalizeOtpType(data.OtpType);
         var issuer = data.Issuer.Trim();
         var accountName = data.AccountName.Trim();
-        if (otpType == "TOTP" && LooksLikeSteam(issuer, accountName))
-        {
-            otpType = "STEAM";
-        }
-
         var digits = otpType == "STEAM"
             ? 5
             : Math.Clamp(data.Digits <= 0 ? DefaultDigits : data.Digits, 4, 10);
@@ -101,24 +99,43 @@ public static class TotpDataResolver
             Digits = digits,
             Algorithm = string.IsNullOrWhiteSpace(data.Algorithm) ? DefaultAlgorithm : data.Algorithm.Trim().ToUpperInvariant(),
             OtpType = otpType,
-            Counter = Math.Max(0, data.Counter)
+            Counter = Math.Max(0, data.Counter),
+            Pin = data.Pin.Trim(),
+            Link = data.Link.Trim(),
+            AssociatedApp = data.AssociatedApp.Trim()
         };
     }
 
     public static string ToItemData(TotpData data)
     {
         var normalized = Normalize(data);
-        return JsonSerializer.Serialize(new
+        var payload = new Dictionary<string, object?>
         {
-            secret = normalized.Secret,
-            issuer = normalized.Issuer,
-            accountName = normalized.AccountName,
-            period = normalized.Period,
-            digits = normalized.Digits,
-            algorithm = normalized.Algorithm,
-            otpType = normalized.OtpType,
-            counter = normalized.Counter
-        });
+            ["secret"] = normalized.Secret,
+            ["issuer"] = normalized.Issuer,
+            ["accountName"] = normalized.AccountName,
+            ["period"] = normalized.Period,
+            ["digits"] = normalized.Digits,
+            ["algorithm"] = normalized.Algorithm,
+            ["otpType"] = normalized.OtpType,
+            ["counter"] = normalized.Counter
+        };
+        if (!string.IsNullOrEmpty(normalized.Pin))
+        {
+            payload["pin"] = normalized.Pin;
+        }
+
+        if (!string.IsNullOrEmpty(normalized.Link))
+        {
+            payload["link"] = normalized.Link;
+        }
+
+        if (!string.IsNullOrEmpty(normalized.AssociatedApp))
+        {
+            payload["associatedApp"] = normalized.AssociatedApp;
+        }
+
+        return JsonSerializer.Serialize(payload);
     }
 
     private static TotpData? ParseUri(string raw)
@@ -217,14 +234,9 @@ public static class TotpDataResolver
             "HOTP" => "HOTP",
             "STEAM" => "STEAM",
             "MOTP" => "MOTP",
+            "YANDEX" => "YANDEX",
             _ => "TOTP"
         };
-    }
-
-    private static bool LooksLikeSteam(string issuer, string accountName)
-    {
-        var context = $"{issuer} {accountName}".ToLowerInvariant();
-        return context.Contains("steam", StringComparison.Ordinal);
     }
 
     private static string? GetString(JsonElement root, string name) =>

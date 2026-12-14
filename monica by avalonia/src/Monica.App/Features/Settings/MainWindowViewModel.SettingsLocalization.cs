@@ -20,6 +20,7 @@ public sealed partial class MainWindowViewModel
             new("system", _localization.Get("SystemDefault")),
             new("light", _localization.Get("Light")),
             new("dark", _localization.Get("Dark")),
+            new("amoled", _localization.Get("AmoledDark")),
             new("high-contrast", _localization.Get("HighContrast")));
 
         ReplaceOptions(StartupSectionOptions,
@@ -32,7 +33,6 @@ public sealed partial class MainWindowViewModel
             new("Archive", _localization.Archive),
             new("RecycleBin", _localization.RecycleBin),
             new("SecurityAnalysis", _localization.SecurityAnalysis),
-            new("Timeline", _localization.Timeline),
             new("Mdbx", _localization.Get("MdbxVaults")),
             new("DatabaseManagement", _localization.DatabaseManagement),
             new("Sync", _localization.SyncAndBackup),
@@ -83,6 +83,9 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(OpenRepositoryText));
         OnPropertyChanged(nameof(RepositoryUrlText));
         OnPropertyChanged(nameof(AppVersionText));
+        OnPropertyChanged(nameof(OpenSourceLicensesTitle));
+        OnPropertyChanged(nameof(OpenSourceLicensesDescription));
+        OnPropertyChanged(nameof(WindowCaptureProtectionOffWarningText));
     }
 
     private void RaiseDangerZoneText()

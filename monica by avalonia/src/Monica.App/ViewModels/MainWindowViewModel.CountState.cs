@@ -8,7 +8,6 @@ public sealed partial class MainWindowViewModel
         RaiseNoteCountState();
         RaiseTotpCountState();
         RaiseWalletCountState();
-        RaiseTimelineCountState();
         RaiseSecurityCountState();
         RaiseVaultSourceCountState();
     }
@@ -44,12 +43,10 @@ public sealed partial class MainWindowViewModel
         RaiseWalletSelectionState();
     }
 
-    private void RaiseTimelineCountState()
-    {
-        OnPropertyChanged(nameof(TimelineEmptyStateText));
-        OnPropertyChanged(nameof(TimelineCountText));
-        OnPropertyChanged(nameof(HasTimelineEntries));
-    }
+    // Activity Timeline and event recording were retired in parity with Android v1.0.329;
+    // recycle bin and password history remain active.
+    private static Task LogOperationAsync(Monica.Core.Models.OperationLog _, CancellationToken cancellationToken = default) =>
+        Task.CompletedTask;
 
     private void RaiseSecurityCountState()
     {

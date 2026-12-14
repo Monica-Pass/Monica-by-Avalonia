@@ -11,35 +11,98 @@ internal sealed partial class BitwardenCipherDecoder(BitwardenSymmetricKey vault
     private const int MaximumFieldsPerCipher = 1_000;
     private const int MaximumHistoryPerCipher = 1_000;
 
-    public BitwardenRemoteSyncResult Decode(VaultSyncDto dto, DateTimeOffset receivedAt)
+    public BitwardenRemoteSyncResult Decode(VaultSyncDto dto, DateTimeOffset receivedAt) =>
+        DecodeCore(dto, receivedAt, isolateUnreadableItems: false, out _);
+
+    public BitwardenRemoteSyncResult DecodeTolerant(
+        VaultSyncDto dto,
+        DateTimeOffset receivedAt,
+        out IReadOnlyList<BitwardenSyncDecodeIssue> issues) =>
+        DecodeCore(dto, receivedAt, isolateUnreadableItems: true, out issues);
+
+    private BitwardenRemoteSyncResult DecodeCore(
+        VaultSyncDto dto,
+        DateTimeOffset receivedAt,
+        bool isolateUnreadableItems,
+        out IReadOnlyList<BitwardenSyncDecodeIssue> issues)
     {
         ArgumentNullException.ThrowIfNull(dto);
         EnsureCount(dto.Folders.Count, MaximumFolders, "folders");
         EnsureCount(dto.Ciphers.Count, MaximumCiphers, "ciphers");
-        var folders = dto.Folders.Select(DecodeFolder).ToArray();
-        var metadata = new List<BitwardenRemoteCipherMetadata>(dto.Ciphers.Count);
-        var decoded = new List<BitwardenDecodedCipher>(dto.Ciphers.Count);
-        foreach (var cipher in dto.Ciphers)
+        var issueList = new List<BitwardenSyncDecodeIssue>();
+        var organizationKeys = UnwrapOrganizationKeys(dto.Profile, isolateUnreadableItems, issueList);
+        try
         {
-            var result = DecodeCipher(cipher);
-            metadata.Add(result.Metadata);
-            if (!result.Metadata.IsDeleted)
+            var folders = new List<BitwardenRemoteFolder>(dto.Folders.Count);
+            foreach (var folder in dto.Folders)
             {
-                decoded.Add(result);
+                if (!isolateUnreadableItems)
+                {
+                    folders.Add(DecodeFolder(folder));
+                    continue;
+                }
+
+                try
+                {
+                    folders.Add(DecodeFolder(folder));
+                }
+                catch (Exception ex) when (ex is BitwardenProtocolException or System.Security.Cryptography.CryptographicException)
+                {
+                    issueList.Add(new BitwardenSyncDecodeIssue(folder.Id ?? "", "folder", ex.Message));
+                }
+            }
+
+            var metadata = new List<BitwardenRemoteCipherMetadata>(dto.Ciphers.Count);
+            var decoded = new List<BitwardenDecodedCipher>(dto.Ciphers.Count);
+            foreach (var cipher in dto.Ciphers)
+            {
+                if (!isolateUnreadableItems)
+                {
+                    var result = DecodeCipher(cipher, organizationKeys);
+                    metadata.Add(result.Metadata);
+                    if (!result.Metadata.IsDeleted)
+                    {
+                        decoded.Add(result);
+                    }
+
+                    continue;
+                }
+
+                try
+                {
+                    var result = DecodeCipher(cipher, organizationKeys);
+                    metadata.Add(result.Metadata);
+                    if (!result.Metadata.IsDeleted)
+                    {
+                        decoded.Add(result);
+                    }
+                }
+                catch (Exception ex) when (ex is BitwardenProtocolException or System.Security.Cryptography.CryptographicException)
+                {
+                    issueList.Add(new BitwardenSyncDecodeIssue(cipher.Id ?? "", $"cipher:{cipher.Type}", ex.Message));
+                }
+            }
+
+            issues = issueList;
+            var revision = metadata
+                .Select(item => item.RevisionDate)
+                .Concat(dto.Folders.Select(folder => folder.RevisionDate ?? ""))
+                .Where(value => DateTimeOffset.TryParse(value, out _))
+                .OrderByDescending(value => DateTimeOffset.Parse(value))
+                .FirstOrDefault();
+            return new BitwardenRemoteSyncResult(
+                new BitwardenPullSnapshot(folders, metadata, revision, issueList.Count == 0, receivedAt),
+                decoded,
+                EmptyToNull(dto.Profile.Id),
+                EmptyToNull(dto.Profile.Name));
+        }
+        finally
+        {
+            foreach (var orgKey in organizationKeys.Values)
+            {
+                orgKey.Dispose();
             }
         }
-
-        var revision = metadata
-            .Select(item => item.RevisionDate)
-            .Concat(dto.Folders.Select(folder => folder.RevisionDate ?? ""))
-            .Where(value => DateTimeOffset.TryParse(value, out _))
-            .OrderByDescending(value => DateTimeOffset.Parse(value))
-            .FirstOrDefault();
-        return new BitwardenRemoteSyncResult(
-            new BitwardenPullSnapshot(folders, metadata, revision, true, receivedAt),
-            decoded,
-            EmptyToNull(dto.Profile.Id),
-            EmptyToNull(dto.Profile.Name));
     }
 
     private BitwardenRemoteFolder DecodeFolder(VaultFolderDto folder)
@@ -54,7 +117,9 @@ internal sealed partial class BitwardenCipherDecoder(BitwardenSymmetricKey vault
         return new BitwardenRemoteFolder(id, name, null);
     }
 
-    private BitwardenDecodedCipher DecodeCipher(VaultCipherDto cipher)
+    private BitwardenDecodedCipher DecodeCipher(
+        VaultCipherDto cipher,
+        IReadOnlyDictionary<string, BitwardenSymmetricKey> organizationKeys)
     {
         var id = RequiredIdentity(cipher.Id, "cipher");
         var revision = RequiredRevision(cipher.RevisionDate, id);
@@ -73,8 +138,9 @@ internal sealed partial class BitwardenCipherDecoder(BitwardenSymmetricKey vault
             return new BitwardenDecodedCipher(deletedMetadata, null, null, [], []);
         }
 
-        using var itemKey = ResolveItemKey(cipher);
-        var key = itemKey ?? vaultKey;
+        var baseKey = ResolveBaseKey(cipher, organizationKeys);
+        using var itemKey = ResolveItemKey(cipher, baseKey);
+        var key = itemKey ?? baseKey;
         BitwardenDecodedCipher decoded = cipher.Type switch
         {
             1 => DecodeLogin(cipher, id, revision, updatedAt, key),
@@ -97,10 +163,10 @@ internal sealed partial class BitwardenCipherDecoder(BitwardenSymmetricKey vault
         var login = cipher.Login ?? new VaultLoginDto();
         EnsureCount(login.Uris?.Count ?? 0, MaximumFieldsPerCipher, "login URIs");
         EnsureCount(login.Fido2Credentials?.Count ?? 0, MaximumFieldsPerCipher, "passkeys");
-        var fields = DecodeFields(cipher.Fields, key);
+        var fields = DecodeFields(cipher.Fields, key).ToList();
         var history = DecodeHistory(cipher.PasswordHistory, key);
         var entry = CreatePasswordBase(cipher, key);
-        entry.Website = DecryptOptional(login.Uris?.FirstOrDefault()?.Uri, key);
+        DecodeLoginUris(login.Uris, key, entry, fields);
         entry.Username = DecryptOptional(login.Username, key);
         entry.Password = DecryptOptional(login.Password, key);
         entry.AuthenticatorKey = DecryptOptional(login.Totp, key);
@@ -172,10 +238,74 @@ internal sealed partial class BitwardenCipherDecoder(BitwardenSymmetricKey vault
         return new BitwardenDecodedCipher(metadata, entry, null, fields, history);
     }
 
-    private BitwardenSymmetricKey? ResolveItemKey(VaultCipherDto cipher) =>
+    private BitwardenSymmetricKey ResolveBaseKey(
+        VaultCipherDto cipher,
+        IReadOnlyDictionary<string, BitwardenSymmetricKey> organizationKeys)
+    {
+        if (string.IsNullOrWhiteSpace(cipher.OrganizationId))
+        {
+            return vaultKey;
+        }
+
+        if (organizationKeys.TryGetValue(cipher.OrganizationId.Trim(), out var orgKey))
+        {
+            return orgKey;
+        }
+
+        throw new BitwardenProtocolException($"Missing Bitwarden organization key for organization {cipher.OrganizationId}.");
+    }
+
+    private Dictionary<string, BitwardenSymmetricKey> UnwrapOrganizationKeys(
+        VaultProfileDto profile,
+        bool isolateUnreadableItems,
+        List<BitwardenSyncDecodeIssue> issueList)
+    {
+        var map = new Dictionary<string, BitwardenSymmetricKey>(StringComparer.OrdinalIgnoreCase);
+        if (string.IsNullOrWhiteSpace(profile.PrivateKey) || profile.Organizations is not { Count: > 0 })
+        {
+            return map;
+        }
+
+        byte[]? pkcs8 = null;
+        try
+        {
+            pkcs8 = BitwardenOrganizationKeyUnwrapper.DecryptPrivateKeyPkcs8(profile.PrivateKey, vaultKey);
+            foreach (var org in profile.Organizations)
+            {
+                if (string.IsNullOrWhiteSpace(org.Id) || string.IsNullOrWhiteSpace(org.Key))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    map[org.Id.Trim()] = BitwardenOrganizationKeyUnwrapper.UnwrapOrganizationKey(org.Key, pkcs8);
+                }
+                catch (Exception ex) when (isolateUnreadableItems && ex is BitwardenProtocolException or System.Security.Cryptography.CryptographicException)
+                {
+                    issueList.Add(new BitwardenSyncDecodeIssue(org.Id, "organization", ex.Message));
+                }
+            }
+        }
+        catch (Exception ex) when (isolateUnreadableItems && ex is BitwardenProtocolException or System.Security.Cryptography.CryptographicException)
+        {
+            issueList.Add(new BitwardenSyncDecodeIssue(profile.Id ?? "", "profile:privateKey", ex.Message));
+        }
+        finally
+        {
+            if (pkcs8 is not null)
+            {
+                System.Security.Cryptography.CryptographicOperations.ZeroMemory(pkcs8);
+            }
+        }
+
+        return map;
+    }
+
+    private static BitwardenSymmetricKey? ResolveItemKey(VaultCipherDto cipher, BitwardenSymmetricKey baseKey) =>
         string.IsNullOrWhiteSpace(cipher.Key)
             ? null
-            : BitwardenCipherStringCrypto.DecryptSymmetricKey(cipher.Key, vaultKey);
+            : BitwardenCipherStringCrypto.DecryptSymmetricKey(cipher.Key, baseKey);
 
     private static string DecryptRequired(
         string? value,
@@ -224,4 +354,66 @@ internal sealed partial class BitwardenCipherDecoder(BitwardenSymmetricKey vault
 
     private static string? EmptyToNull(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value;
+
+    private static void DecodeLoginUris(
+        IReadOnlyList<VaultUriDto>? uris,
+        BitwardenSymmetricKey key,
+        PasswordEntry entry,
+        List<CustomField> fields)
+    {
+        if (uris is null || uris.Count == 0)
+        {
+            entry.Website = "";
+            return;
+        }
+
+        var websites = new List<string>(uris.Count);
+        var rules = new List<PasswordUrlRules.UrlRule>(uris.Count);
+        var hasExplicitNonDefaultRule = false;
+        foreach (var uriDto in uris)
+        {
+            var decrypted = DecryptOptional(uriDto.Uri, key);
+            if (string.IsNullOrEmpty(decrypted))
+            {
+                continue;
+            }
+
+            if (decrypted.StartsWith("androidapp://", StringComparison.OrdinalIgnoreCase))
+            {
+                if (string.IsNullOrWhiteSpace(entry.AppPackageName))
+                {
+                    entry.AppPackageName = decrypted["androidapp://".Length..].Trim();
+                }
+
+                continue;
+            }
+
+            if (!websites.Contains(decrypted, StringComparer.OrdinalIgnoreCase))
+            {
+                websites.Add(decrypted);
+                var mode = PasswordUrlRules.FromBitwardenMatch(uriDto.Match);
+                if (uriDto.Match is >= 1 and <= 5)
+                {
+                    hasExplicitNonDefaultRule = true;
+                }
+
+                rules.Add(new PasswordUrlRules.UrlRule(decrypted, mode));
+            }
+        }
+
+        entry.Website = websites.Count <= 1 ? (websites.FirstOrDefault() ?? "") : string.Join(", ", websites);
+        if (hasExplicitNonDefaultRule &&
+            !fields.Any(f => string.Equals(f.Title, PasswordUrlRules.FieldTitle, StringComparison.Ordinal)))
+        {
+            fields.Add(new CustomField
+            {
+                Title = PasswordUrlRules.FieldTitle,
+                Value = PasswordUrlRules.Encode(rules),
+                IsProtected = false,
+                SortOrder = fields.Count
+            });
+        }
+    }
 }
+
+internal sealed record BitwardenSyncDecodeIssue(string ItemId, string ItemKind, string Reason);

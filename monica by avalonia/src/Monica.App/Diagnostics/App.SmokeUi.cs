@@ -1008,12 +1008,6 @@ public partial class App
             viewModel.ClearArchiveSearchCommand.Execute(null);
             viewModel.ClearRecycleBinSearchCommand.Execute(null);
 
-            viewModel.SelectSectionCommand.Execute("Timeline");
-            var timelineReady = await WaitForSmokeConditionAsync(
-                () => viewModel.TimelineEntries.Count > 0,
-                TimeSpan.FromSeconds(3));
-            Check("timeline-rows-present", timelineReady, $"count={viewModel.TimelineEntries.Count}");
-
             viewModel.SelectSectionCommand.Execute("SecurityAnalysis");
             viewModel.RefreshSecurityAnalysis();
             await Task.Delay(50);

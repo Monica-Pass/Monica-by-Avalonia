@@ -13,7 +13,30 @@ public sealed partial class BitwardenJsonImporter
         ValidateLimits(_limits);
     }
 
-    public BitwardenJsonImportSnapshot Parse(string json)
+    public bool IsEncrypted(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json) || json.Length > _limits.MaximumJsonCharacters)
+        {
+            return false;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(json, new JsonDocumentOptions
+            {
+                AllowTrailingCommas = false,
+                CommentHandling = JsonCommentHandling.Disallow,
+                MaxDepth = 64
+            });
+            return document.RootElement.ValueKind == JsonValueKind.Object && GetBoolean(document.RootElement, "encrypted");
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public BitwardenJsonImportSnapshot Parse(string json, string? password = null)
     {
         if (string.IsNullOrWhiteSpace(json))
         {
@@ -41,9 +64,15 @@ public sealed partial class BitwardenJsonImporter
 
             if (GetBoolean(root, "encrypted"))
             {
-                throw new BitwardenJsonImportException(
-                    BitwardenJsonImportError.EncryptedExport,
-                    "Encrypted Bitwarden exports are not supported by the local importer.");
+                if (string.IsNullOrEmpty(password))
+                {
+                    throw new BitwardenJsonImportException(
+                        BitwardenJsonImportError.EncryptedExport,
+                        "Encrypted Bitwarden exports require the export password.");
+                }
+
+                var decryptedJson = BitwardenJsonCrypto.DecryptPasswordProtectedJson(root, password);
+                return Parse(decryptedJson, password: null);
             }
 
             var folders = ParseFolders(root);

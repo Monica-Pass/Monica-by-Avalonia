@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string] $Solution = 'Monica.slnx',
 
     [ValidateSet('Debug', 'Release')]
@@ -75,7 +75,6 @@ function Assert-FocusedFeatureFileSizes {
         'src/Monica.App/Features/Wallet',
         'src/Monica.App/Features/Generator',
         'src/Monica.App/Features/SecurityAnalysis',
-        'src/Monica.App/Features/Timeline',
         'src/Monica.App/Features/Sync',
         'src/Monica.App/Features/Mdbx',
         'src/Monica.App/Features/DatabaseManagement',

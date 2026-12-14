@@ -12,7 +12,6 @@ using Monica.App.Features.RecycleBin;
 using Monica.App.Features.SecurityAnalysis;
 using Monica.App.Features.Settings;
 using Monica.App.Features.Sync;
-using Monica.App.Features.Timeline;
 using Monica.App.Features.Vault;
 
 namespace Monica.App.Controls;
@@ -34,7 +33,6 @@ public sealed class WorkspaceHostView : ContentControl
             ["Archive"] = static () => new ArchiveWorkspaceView(),
             ["RecycleBin"] = static () => new RecycleBinWorkspaceView(),
             ["SecurityAnalysis"] = static () => new SecurityAnalysisWorkspaceView(),
-            ["Timeline"] = static () => new TimelineWorkspaceView(),
             ["Mdbx"] = static () => new MdbxWorkspaceView(),
             ["DatabaseManagement"] = static () => new DatabaseManagementWorkspaceView(),
             ["Sync"] = static () => new SyncWorkspaceView(),

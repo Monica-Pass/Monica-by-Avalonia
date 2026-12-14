@@ -16,7 +16,7 @@ internal static class TotpPresentationState
             return;
         }
 
-        item.TotpCode = totpService.GenerateCode(data.Secret, data.Period, data.Digits, data.OtpType, data.Counter);
+        item.TotpCode = totpService.GenerateCode(data.Secret, data.Period, data.Digits, data.OtpType, data.Counter, data.Algorithm);
         if (string.Equals(data.OtpType, "HOTP", StringComparison.OrdinalIgnoreCase))
         {
             item.TotpTimeRemaining = "";

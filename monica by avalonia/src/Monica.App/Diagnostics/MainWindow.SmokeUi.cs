@@ -263,10 +263,6 @@ public partial class MainWindow
                 ["recycleQueueList"],
                 ["recycleFilterRail", "recycleInspector"]),
             new SmokePageLayoutCheck(
-                "Timeline",
-                ["timelineEventStream"],
-                ["timelineFilterRail", "timelineInspector"]),
-            new SmokePageLayoutCheck(
                 "Mdbx",
                 ["mdbxWorkingCopyList", "mdbxPivotButton"],
                 ["mdbxSourceRail", "mdbxWorkbench"]),
@@ -419,7 +415,6 @@ public partial class MainWindow
             "Archive",
             "RecycleBin",
             "SecurityAnalysis",
-            "Timeline",
             "Mdbx",
             "DatabaseManagement",
             "Settings"

@@ -19,7 +19,7 @@ public sealed class WorkspaceDensityGuardUiTests
     private static readonly string[] Sections =
     [
         "Vault", "Passwords", "Notes", "Totp", "Cards", "Generator", "Archive", "RecycleBin",
-        "SecurityAnalysis", "Timeline", "Mdbx", "DatabaseManagement", "Settings"
+        "SecurityAnalysis", "Mdbx", "DatabaseManagement", "Settings"
     ];
 
     public WorkspaceDensityGuardUiTests()

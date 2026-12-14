@@ -149,31 +149,6 @@ public sealed partial class AppSettingsTests
         }
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Old_timeline_load_cannot_repopulate_after_lock(bool unlockAgain)
-    {
-        var repository = DispatchProxy.Create<IMonicaRepository, SessionVaultRepositoryProxy>();
-        var probe = (SessionVaultRepositoryProxy)(object)repository;
-        probe.BlockTimeline = true;
-        var viewModel = CreateViewModel(GetTempPath(), repository: repository);
-        viewModel.IsUnlocked = true;
-        var load = (Task)typeof(Monica.App.ViewModels.MainWindowViewModel)
-            .GetMethod("LoadTimelineAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .Invoke(viewModel, null)!;
-        viewModel.IsUnlocked = false;
-        if (unlockAgain)
-        {
-            viewModel.IsUnlocked = true;
-        }
-
-        probe.TimelineRelease.SetResult([new OperationLog { ItemTitle = "Old fixture" }]);
-        await load;
-
-        Assert.Empty(viewModel.TimelineEntries);
-    }
-
     private static BitwardenAccount CreateFixtureAccount() => new()
     {
         Id = 1,
@@ -211,9 +186,6 @@ public sealed partial class AppSettingsTests
     {
         private int _reads;
         public bool BlockFirstRead { get; set; }
-        public bool BlockTimeline { get; set; }
-        public TaskCompletionSource<IReadOnlyList<OperationLog>> TimelineRelease { get; } =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource<IReadOnlyList<PasswordEntry>> Release { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -230,8 +202,7 @@ public sealed partial class AppSettingsTests
             }
             return targetMethod?.Name switch
             {
-                nameof(IMonicaRepository.GetOperationLogsAsync) => BlockTimeline
-                    ? TimelineRelease.Task : Task.FromResult<IReadOnlyList<OperationLog>>([]),
+                nameof(IMonicaRepository.GetOperationLogsAsync) => Task.FromResult<IReadOnlyList<OperationLog>>([]),
                 nameof(IMonicaRepository.GetSecureItemsAsync) => Task.FromResult<IReadOnlyList<SecureItem>>(
                     [new SecureItem { Id = 2, Title = "Note fixture", ItemType = VaultItemType.Note }]),
                 nameof(IMonicaRepository.GetCategoriesAsync) => Task.FromResult<IReadOnlyList<Category>>(

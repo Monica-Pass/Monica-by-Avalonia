@@ -8,4 +8,7 @@ public sealed record TotpData(
     int Digits = 6,
     string Algorithm = "SHA1",
     string OtpType = "TOTP",
-    long Counter = 0);
+    long Counter = 0,
+    string Pin = "",
+    string Link = "",
+    string AssociatedApp = "");

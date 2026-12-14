@@ -1,7 +1,6 @@
 using Avalonia.Input;
 using Monica.App.Features.Archive;
 using Monica.App.Features.RecycleBin;
-using Monica.App.Features.Timeline;
 using Monica.App.ViewModels;
 
 namespace Monica.App;
@@ -12,8 +11,6 @@ public partial class MainWindow
         WorkspaceHost.GetOrCreate<ArchiveWorkspaceView>("Archive");
     private RecycleBinWorkspaceView RecycleBinWorkspaceView =>
         WorkspaceHost.GetOrCreate<RecycleBinWorkspaceView>("RecycleBin");
-    private TimelineWorkspaceView TimelineWorkspaceView =>
-        WorkspaceHost.GetOrCreate<TimelineWorkspaceView>("Timeline");
 
     internal bool TryHandleLifecycleWorkspaceShortcut(MainWindowViewModel viewModel, KeyEventArgs e)
     {
@@ -24,9 +21,6 @@ public partial class MainWindow
                 break;
             case "RecycleBin":
                 HandleRecycleBinShortcut(viewModel, e);
-                break;
-            case "Timeline":
-                HandleTimelineShortcut(viewModel, e);
                 break;
             default:
                 return false;
@@ -110,23 +104,6 @@ public partial class MainWindow
         return true;
     }
 
-    private void HandleTimelineShortcut(MainWindowViewModel viewModel, KeyEventArgs e)
-    {
-        if (HandleLifecycleNavigation(e, TimelineWorkspaceView, viewModel.TimelineSearchText, viewModel.ClearTimelineSearchCommand,
-            () => viewModel.TimelineNarrowShowsList, () => viewModel.CloseTimelineEntryDetailsCommand.Execute(null))) return;
-        if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.F) TimelineWorkspaceView.FocusSearch();
-        else if (e.Key is Key.Up or Key.Down && !IsTextEditingSource(e.Source)) TimelineWorkspaceView.SelectAdjacent(viewModel, e.Key == Key.Down ? 1 : -1);
-        else if (e.Key == Key.Enter && !IsTextEditingSource(e.Source) && viewModel.SelectedTimelineEntry is not null)
-        {
-            viewModel.ShowTimelineEntryDetailsCommand.Execute(viewModel.SelectedTimelineEntry);
-            TimelineWorkspaceView.FocusDetails();
-        }
-        else if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.S && viewModel.SaveTimelineExportCommand.CanExecute(null))
-            viewModel.SaveTimelineExportCommand.Execute(null);
-        else return;
-        e.Handled = true;
-    }
-
     private static bool HandleLifecycleNavigation(
         KeyEventArgs e,
         object view,
@@ -139,7 +116,6 @@ public partial class MainWindow
         {
             ArchiveWorkspaceView archive => archive.IsNarrowLayout,
             RecycleBinWorkspaceView recycle => recycle.IsNarrowLayout,
-            TimelineWorkspaceView timeline => timeline.IsNarrowLayout,
             _ => false
         };
         if ((e.Key == Key.Escape || e.Key == Key.Left && e.KeyModifiers == KeyModifiers.Alt) && isNarrow && !showsList())

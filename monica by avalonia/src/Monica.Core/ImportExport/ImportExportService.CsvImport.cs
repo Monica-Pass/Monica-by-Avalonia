@@ -1,6 +1,5 @@
 using System.Globalization;
 using CsvHelper;
-using CsvHelper.Configuration;
 using Monica.Core.Models;
 using Monica.Core.Services;
 
@@ -13,17 +12,21 @@ public sealed partial class ImportExportService
     public IReadOnlyList<SecureItem> ImportTotpCsv(string csvText)
     {
         EnsureCsvWithinResourceLimit(csvText);
-        using var reader = new StringReader(csvText);
-        using var csv = new CsvReader(reader, CreateCsvConfiguration());
         var items = new List<SecureItem>();
-        if (!csv.Read())
+        if (string.IsNullOrWhiteSpace(csvText))
         {
             return items;
         }
 
+        using var csv = CsvReader.FromText(csvText, CreateCsvReaderOptions());
         csv.ReadHeader();
+        if (csv.Headers.Count == 0)
+        {
+            return items;
+        }
+
         EnsureRecognizedHeader(
-            csv.HeaderRecord,
+            csv.Headers,
             "type", "itemType", "item_type", "title", "name", "data", "itemData", "item_data", "notes", "note");
         while (csv.Read())
         {
@@ -59,17 +62,21 @@ public sealed partial class ImportExportService
     public IReadOnlyList<SecureItem> ImportNoteCsv(string csvText)
     {
         EnsureCsvWithinResourceLimit(csvText);
-        using var reader = new StringReader(csvText);
-        using var csv = new CsvReader(reader, CreateCsvConfiguration());
         var items = new List<SecureItem>();
-        if (!csv.Read())
+        if (string.IsNullOrWhiteSpace(csvText))
         {
             return items;
         }
 
+        using var csv = CsvReader.FromText(csvText, CreateCsvReaderOptions());
         csv.ReadHeader();
+        if (csv.Headers.Count == 0)
+        {
+            return items;
+        }
+
         EnsureRecognizedHeader(
-            csv.HeaderRecord,
+            csv.Headers,
             "type", "itemType", "item_type", "title", "name", "data", "itemData", "item_data", "notes", "note");
         while (csv.Read())
         {
@@ -115,17 +122,21 @@ public sealed partial class ImportExportService
     public IReadOnlyList<PasswordCsvImportEntry> ImportPasswordCsvWithCustomFields(string csvText)
     {
         EnsureCsvWithinResourceLimit(csvText);
-        using var reader = new StringReader(csvText);
-        using var csv = new CsvReader(reader, CreateCsvConfiguration());
         var passwords = new List<PasswordCsvImportEntry>();
-        if (!csv.Read())
+        if (string.IsNullOrWhiteSpace(csvText))
         {
             return passwords;
         }
 
+        using var csv = CsvReader.FromText(csvText, CreateCsvReaderOptions());
         csv.ReadHeader();
+        if (csv.Headers.Count == 0)
+        {
+            return passwords;
+        }
+
         EnsureRecognizedHeader(
-            csv.HeaderRecord,
+            csv.Headers,
             "title", "name", "folder/name", "login_title", "website", "url", "uri", "login_uri", "login_uri_1",
             "username", "login_username", "user", "email", "password", "login_password");
         while (csv.Read())
@@ -190,9 +201,9 @@ public sealed partial class ImportExportService
         }
     }
 
-    private static void EnsureRecognizedHeader(string[]? headers, params string[] recognizedNames)
+    private static void EnsureRecognizedHeader(IReadOnlyList<string>? headers, params string[] recognizedNames)
     {
-        if (headers is { Length: > 0 } && headers.Any(
+        if (headers is { Count: > 0 } && headers.Any(
                 header => recognizedNames.Contains(header, StringComparer.OrdinalIgnoreCase)))
         {
             return;
@@ -201,38 +212,42 @@ public sealed partial class ImportExportService
         throw new CsvImportException(CsvImportError.InvalidFormat, "The CSV import headers are not recognized.");
     }
 
-    private static CsvConfiguration CreateCsvConfiguration() =>
-        new(CultureInfo.InvariantCulture)
+    private static CsvReaderOptions CreateCsvReaderOptions() =>
+        new()
         {
-            BadDataFound = null,
-            HeaderValidated = null,
-            IgnoreBlankLines = true,
-            MissingFieldFound = null,
-            TrimOptions = TrimOptions.Trim
+            FormatProvider = CultureInfo.InvariantCulture,
+            HasHeader = true,
+            SkipEmptyLines = true,
+            TrimWhitespace = true,
+            MalformedData = CsvMalformedDataHandling.Recover,
+            MissingField = CsvMissingFieldHandling.ReturnEmpty,
+            FieldCountMismatch = CsvFieldCountHandling.Allow
+        };
+
+    private static CsvWriterOptions CreateCsvWriterOptions() =>
+        new()
+        {
+            FormatProvider = CultureInfo.InvariantCulture
         };
 
     private static string ReadField(CsvReader csv, params string[] names)
     {
-        if (csv.HeaderRecord is not { Length: > 0 } headers)
+        var headers = csv.Headers;
+        if (headers.Count == 0)
         {
             return "";
         }
 
         foreach (var name in names)
         {
-            var header = headers.FirstOrDefault(item => string.Equals(item, name, StringComparison.OrdinalIgnoreCase));
-            if (header is null)
+            for (var index = 0; index < headers.Count; index++)
             {
-                continue;
-            }
+                if (!string.Equals(headers[index], name, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
 
-            try
-            {
-                return csv.GetField(header) ?? "";
-            }
-            catch
-            {
-                return "";
+                return index < csv.Current.FieldCount ? csv.Current.GetString(index) : "";
             }
         }
 

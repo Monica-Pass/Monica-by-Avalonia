@@ -34,6 +34,12 @@ public sealed partial class GeneratorWorkspaceViewModel
     }
 
     [RelayCommand]
+    private void SelectGeneratorHistoryFilter(string? filter)
+    {
+        SelectedGeneratorHistoryFilter = string.IsNullOrWhiteSpace(filter) ? "All" : filter;
+    }
+
+    [RelayCommand]
     private void UseGeneratedPasswordHistoryItem(GeneratorHistoryItem? item)
     {
         if (item is null || string.IsNullOrEmpty(item.Value))
@@ -41,7 +47,9 @@ public sealed partial class GeneratorWorkspaceViewModel
             return;
         }
 
+        item.UpdateStatus(GeneratorHistoryStatus.Used, FormatHistoryStatus(GeneratorHistoryStatus.Used));
         GeneratedPassword = item.Value;
+        RebuildFilteredGeneratorHistory();
         _showNotice("GeneratedPasswordRestoredFromHistory");
     }
 
@@ -54,6 +62,8 @@ public sealed partial class GeneratorWorkspaceViewModel
         }
 
         await _clipboardService.SetSensitiveTextAsync(item.Value);
+        item.UpdateStatus(GeneratorHistoryStatus.Copied, FormatHistoryStatus(GeneratorHistoryStatus.Copied));
+        RebuildFilteredGeneratorHistory();
         _showNotice("CopiedGeneratedPassword");
     }
 
@@ -61,6 +71,7 @@ public sealed partial class GeneratorWorkspaceViewModel
     private async Task CopyGeneratedPasswordAsync()
     {
         await _clipboardService.SetSensitiveTextAsync(GeneratedPassword);
+        MarkHistoryStatus(GeneratedPassword, GeneratorHistoryStatus.Copied);
         _showNotice("CopiedGeneratedPassword");
     }
 
@@ -85,11 +96,11 @@ public sealed partial class GeneratorWorkspaceViewModel
         GeneratedPassword = CreateGeneratedPasswordValue();
         if (addToHistory)
         {
-            AddGeneratedPasswordHistory(GeneratedPassword);
+            AddGeneratedPasswordHistory(GeneratedPassword, GeneratorHistoryStatus.Generated);
         }
     }
 
-    private void AddGeneratedPasswordHistory(string value)
+    private void MarkHistoryStatus(string value, GeneratorHistoryStatus status)
     {
         if (string.IsNullOrWhiteSpace(value))
         {
@@ -99,8 +110,29 @@ public sealed partial class GeneratorWorkspaceViewModel
         var existing = GeneratedPasswordHistory.FirstOrDefault(item => item.Value == value);
         if (existing is not null)
         {
+            existing.UpdateStatus(status, FormatHistoryStatus(status));
+            EnforceHistoryRetentionLimits();
+            RebuildFilteredGeneratorHistory();
+            return;
+        }
+
+        AddGeneratedPasswordHistory(value, status);
+    }
+
+    private void AddGeneratedPasswordHistory(string value, GeneratorHistoryStatus status)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return;
+        }
+
+        var existing = GeneratedPasswordHistory.FirstOrDefault(item => item.Value == value);
+        if (existing is not null)
+        {
+            var mergedStatus = status > existing.Status ? status : existing.Status;
             GeneratedPasswordHistory.Remove(existing);
             existing.ClearSensitiveState();
+            status = mergedStatus;
         }
 
         var strength = _passwordGenerator.Analyze(value);
@@ -108,20 +140,62 @@ public sealed partial class GeneratorWorkspaceViewModel
             value,
             SelectedGeneratorModeLabel,
             PasswordStrengthLocalization.Label(_localization, strength.Label),
-            DateTimeOffset.Now.ToString("HH:mm", CultureInfo.CurrentCulture)));
+            DateTimeOffset.Now.ToString("HH:mm", CultureInfo.CurrentCulture),
+            status,
+            FormatHistoryStatus(status)));
 
-        while (GeneratedPasswordHistory.Count > MaxGeneratorHistoryItems)
-        {
-            var removed = GeneratedPasswordHistory[^1];
-            GeneratedPasswordHistory.RemoveAt(GeneratedPasswordHistory.Count - 1);
-            removed.ClearSensitiveState();
-        }
-
+        EnforceHistoryRetentionLimits();
         RaiseGeneratedPasswordHistoryState();
     }
 
+    private void EnforceHistoryRetentionLimits()
+    {
+        var unused = GeneratedPasswordHistory.Where(item => !item.IsRetained).ToList();
+        for (var i = unused.Count - 1; i >= MaxGeneratorHistoryItems; i--)
+        {
+            var removed = unused[i];
+            GeneratedPasswordHistory.Remove(removed);
+            removed.ClearSensitiveState();
+        }
+
+        var retained = GeneratedPasswordHistory.Where(item => item.IsRetained).ToList();
+        for (var i = retained.Count - 1; i >= MaxRetainedGeneratorHistoryItems; i--)
+        {
+            var removed = retained[i];
+            GeneratedPasswordHistory.Remove(removed);
+            removed.ClearSensitiveState();
+        }
+    }
+
+    private void RebuildFilteredGeneratorHistory()
+    {
+        FilteredGeneratedPasswordHistory.Clear();
+        foreach (var item in GeneratedPasswordHistory)
+        {
+            var matches = SelectedGeneratorHistoryFilter switch
+            {
+                "Generated" => item.Status == GeneratorHistoryStatus.Generated,
+                "Copied" => item.Status == GeneratorHistoryStatus.Copied,
+                "Used" => item.Status == GeneratorHistoryStatus.Used,
+                _ => true
+            };
+            if (matches)
+            {
+                FilteredGeneratedPasswordHistory.Add(item);
+            }
+        }
+    }
+
+    private string FormatHistoryStatus(GeneratorHistoryStatus status) => status switch
+    {
+        GeneratorHistoryStatus.Copied => _localization.Get("GeneratorHistoryStatusCopied"),
+        GeneratorHistoryStatus.Used => _localization.Get("GeneratorHistoryStatusUsed"),
+        _ => _localization.Get("GeneratorHistoryStatusGenerated")
+    };
+
     private void RaiseGeneratedPasswordHistoryState()
     {
+        RebuildFilteredGeneratorHistory();
         OnPropertyChanged(nameof(HasGeneratedPasswordHistory));
         ClearGeneratedPasswordHistoryCommand.NotifyCanExecuteChanged();
     }
@@ -134,7 +208,7 @@ public sealed partial class GeneratorWorkspaceViewModel
         }
 
         GeneratedPasswordHistory.Clear();
+        FilteredGeneratedPasswordHistory.Clear();
         RaiseGeneratedPasswordHistoryState();
     }
-
 }

@@ -11,7 +11,6 @@ using Monica.App.Features.Mdbx;
 using Monica.App.Features.Notes;
 using Monica.App.Features.SecurityAnalysis;
 using Monica.App.Features.Sync;
-using Monica.App.Features.Timeline;
 
 namespace Monica.UiTests;
 
@@ -23,7 +22,6 @@ public sealed class CommandBarIconUiTests
         nameof(DatabaseCommandBarView),
         nameof(GeneratorResultView),
         nameof(MdbxCommandBarView),
-        nameof(TimelineCommandBarView),
         nameof(NoteEditorToolbarView),
         nameof(SyncCommandBarView),
         nameof(SecurityAnalysisCommandBarView)
@@ -34,7 +32,6 @@ public sealed class CommandBarIconUiTests
         nameof(DatabaseCommandBarView) => new DatabaseCommandBarView(),
         nameof(GeneratorResultView) => new GeneratorResultView(),
         nameof(MdbxCommandBarView) => new MdbxCommandBarView(),
-        nameof(TimelineCommandBarView) => new TimelineCommandBarView(),
         nameof(NoteEditorToolbarView) => new NoteEditorToolbarView(),
         nameof(SyncCommandBarView) => new SyncCommandBarView(),
         nameof(SecurityAnalysisCommandBarView) => new SecurityAnalysisCommandBarView(),

@@ -453,7 +453,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
             }
             SetStatusMessage("VaultUnlocked");
             VaultLoadStageText = _localization.Get("VaultLoadReady");
-            _ = LoadTimelineDeferredAsync();
             if (deferSecurityAnalysis)
             {
                 InvalidateSecurityAnalysis();

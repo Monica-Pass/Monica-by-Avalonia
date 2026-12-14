@@ -14,6 +14,15 @@ internal sealed record VaultProfileDto
     public string? Id { get; init; }
     public string? Name { get; init; }
     public string? Email { get; init; }
+    public string? PrivateKey { get; init; }
+    public List<VaultOrganizationDto>? Organizations { get; init; }
+}
+
+internal sealed record VaultOrganizationDto
+{
+    public string? Id { get; init; }
+    public string? Name { get; init; }
+    public string? Key { get; init; }
 }
 
 internal sealed record VaultFolderDto

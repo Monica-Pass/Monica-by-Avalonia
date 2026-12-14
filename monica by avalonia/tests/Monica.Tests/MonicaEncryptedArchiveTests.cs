@@ -67,4 +67,37 @@ public sealed class MonicaEncryptedArchiveTests
 
         Assert.Equal(MonicaJsonImportError.DecryptionFailed, error.Error);
     }
+
+    [Fact]
+    public void Matches_issue_88_independent_python_and_openjdk_unicode_vectors()
+    {
+        // Independent synthetic vectors from Issue #88 (decomposed e + U+0301 with leading/trailing spaces).
+        const string password = "  中文\U0001F511e\u0301 空格  ";
+        var salt = Convert.FromHexString("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f");
+        var nonce = Convert.FromHexString("a0a1a2a3a4a5a6a7a8a9aaab");
+        var plaintext = Convert.FromHexString("e5af86e7a081e5ba930a706f727461626c65206261636b757000");
+
+        var expectedV1 = Convert.FromHexString(
+            "4d4f4e4943415f454e435f5631000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1fa0a1a2a3a4a5a6a7a8a9aaab8dd1504024bd5c0b6c78d75eaebd1baed2d747e994f325099c7555c83fdf37691aa6a72670cc12b1edcd");
+        var expectedV2 = Convert.FromHexString(
+            "4d4f4e4943415f454e435f5632010100000927c00020000c000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1fa0a1a2a3a4a5a6a7a8a9aaabb2eeb0b1ddf48fca1a079021209c381553e220c81e0c8192154d2403b7f90535ba46bb8e50bc085abe4e");
+
+        Assert.Equal(expectedV1, MonicaEncryptedArchive.EncryptWithParameters(plaintext, password, MonicaBackupEncryptionFormat.CompatibleV1, salt, nonce));
+        Assert.Equal(plaintext, MonicaEncryptedArchive.Decrypt(expectedV1, password));
+
+        Assert.Equal(expectedV2, MonicaEncryptedArchive.EncryptWithParameters(plaintext, password, MonicaBackupEncryptionFormat.EnhancedV2, salt, nonce));
+        Assert.Equal(plaintext, MonicaEncryptedArchive.Decrypt(expectedV2, password));
+
+        // Precomposed é (U+00E9) must NOT match decomposed e + U+0301.
+        const string precomposedPassword = "  中文\U0001F511\u00e9 空格  ";
+        Assert.Throws<MonicaJsonImportException>(() => MonicaEncryptedArchive.Decrypt(expectedV2, precomposedPassword));
+
+        // Unpaired UTF-16 surrogate must be rejected for V2.
+        Assert.Throws<MonicaJsonImportException>(() => MonicaEncryptedArchive.Decrypt(expectedV2, "bad\uD800surrogate"));
+
+        // Empty plaintext is valid with minimum 84-byte V2 envelope.
+        var emptyV2 = MonicaEncryptedArchive.Encrypt([], "pw", MonicaBackupEncryptionFormat.EnhancedV2);
+        Assert.Equal(84, emptyV2.Length);
+        Assert.Empty(MonicaEncryptedArchive.Decrypt(emptyV2, "pw"));
+    }
 }

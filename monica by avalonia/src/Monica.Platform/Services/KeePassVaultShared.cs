@@ -67,13 +67,21 @@ internal static class KeePassVaultFaults
 internal static class KeePassVaultText
 {
     /// <summary>
-    /// Field names Android writes a TOTP seed under. The first is the one Monica writes back.
+    /// Field names Android and KeePass clients write a TOTP seed under. The first is the one Monica writes back.
     /// </summary>
-    public static IReadOnlyList<string> TotpFieldNames { get; } = ["otp", "TOTP Seed"];
+    public static IReadOnlyList<string> TotpFieldNames { get; } =
+    [
+        "otp",
+        "TOTP Seed",
+        "TimeOtp-Secret-Base32",
+        "TimeOtp-Algorithm",
+        "TimeOtp-Length",
+        "TimeOtp-Period"
+    ];
 
     public static string ReadTotp(PwEntry entry)
     {
-        foreach (var name in TotpFieldNames)
+        foreach (var name in new[] { "otp", "TOTP Seed" })
         {
             var value = entry.Strings.ReadSafe(name).Trim();
             if (!string.IsNullOrWhiteSpace(value))
@@ -82,7 +90,25 @@ internal static class KeePassVaultText
             }
         }
 
-        return "";
+        var base32Secret = entry.Strings.ReadSafe("TimeOtp-Secret-Base32").Trim();
+        if (string.IsNullOrWhiteSpace(base32Secret))
+        {
+            return "";
+        }
+
+        var rawAlgo = entry.Strings.ReadSafe("TimeOtp-Algorithm").Trim();
+        var algorithm = rawAlgo.ToUpperInvariant() switch
+        {
+            "HMAC-SHA-256" or "SHA256" or "SHA-256" => "SHA256",
+            "HMAC-SHA-512" or "SHA512" or "SHA-512" => "SHA512",
+            _ => "SHA1"
+        };
+        var digitsText = entry.Strings.ReadSafe("TimeOtp-Length").Trim();
+        var digits = int.TryParse(digitsText, out var parsedDigits) && parsedDigits is >= 4 and <= 10 ? parsedDigits : 6;
+        var periodText = entry.Strings.ReadSafe("TimeOtp-Period").Trim();
+        var period = int.TryParse(periodText, out var parsedPeriod) && parsedPeriod is >= 5 and <= 300 ? parsedPeriod : 30;
+        var label = Uri.EscapeDataString(NormalizeDisplayText(entry.Strings.ReadSafe(PwDefs.TitleField), "Account"));
+        return $"otpauth://totp/{label}?secret={Uri.EscapeDataString(base32Secret)}&algorithm={algorithm}&digits={digits}&period={period}";
     }
 
     public static bool IsCustomField(string key) =>

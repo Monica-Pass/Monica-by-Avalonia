@@ -16,7 +16,7 @@ internal static class PasswordPresentationState
             return;
         }
 
-        entry.TotpCode = totpService.GenerateCode(data.Secret, data.Period, data.Digits, data.OtpType, data.Counter);
+        entry.TotpCode = totpService.GenerateCode(data.Secret, data.Period, data.Digits, data.OtpType, data.Counter, data.Algorithm);
         entry.TotpTimeRemaining = $"{totpService.GetRemainingSeconds(data.Period)}s";
         entry.TotpProgress = totpService.GetProgress(data.Period);
     }

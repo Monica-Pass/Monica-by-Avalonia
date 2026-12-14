@@ -12,7 +12,6 @@ public static class StringConverters
     public static IValueConverter IsArchive { get; } = new SectionConverter("Archive");
     public static IValueConverter IsRecycleBin { get; } = new SectionConverter("RecycleBin");
     public static IValueConverter IsSecurityAnalysis { get; } = new SectionConverter("SecurityAnalysis");
-    public static IValueConverter IsTimeline { get; } = new SectionConverter("Timeline");
     public static IValueConverter IsMdbx { get; } = new SectionConverter("Mdbx");
     public static IValueConverter IsDatabaseManagement { get; } = new SectionConverter("DatabaseManagement");
     public static IValueConverter IsSettings { get; } = new SectionConverter("Settings");

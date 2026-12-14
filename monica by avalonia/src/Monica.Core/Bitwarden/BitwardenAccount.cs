@@ -21,6 +21,7 @@ public sealed record BitwardenAccount
     public required string Email { get; init; }
     public string? UserId { get; init; }
     public string? DisplayName { get; init; }
+    public string? LocalRemark { get; init; }
     public required string AccountKey { get; init; }
     public required BitwardenEndpointSet Endpoints { get; init; }
     public required BitwardenKdfParameters Kdf { get; init; }

@@ -11,6 +11,12 @@ public sealed class DesktopAppSettings
     public int SettingsSchemaVersion { get; set; }
     public string Language { get; set; } = "system";
     public string Theme { get; set; } = "system";
+    public string AccentPreset { get; set; } = "default";
+    public int InterfaceScalePercent { get; set; } = 100;
+    public string LocalAutoBackupDirectory { get; set; } = "";
+    public bool LocalAutoBackupEnabled { get; set; }
+    public int LocalAutoBackupRetentionCount { get; set; } = 10;
+    public string SkippedUpdateVersion { get; set; } = "";
     public string StartupSection { get; set; } = "Passwords";
     public bool AutoLockEnabled { get; set; } = true;
     public int AutoLockMinutes { get; set; } = 5;
@@ -130,8 +136,22 @@ public sealed partial class AppSettingsService : IAppSettingsService
     private static void Normalize(DesktopAppSettings settings)
     {
         settings.Language = NormalizeChoice(settings.Language, "system", "system", "en-US", "zh-CN");
-        settings.Theme = NormalizeChoice(settings.Theme, "system", "system", "light", "dark", "high-contrast");
-        settings.StartupSection = NormalizeChoice(settings.StartupSection, "Passwords", "Passwords", "Notes", "Totp", "Passkeys", "Cards", "Generator", "Archive", "RecycleBin", "SecurityAnalysis", "Timeline", "Mdbx", "DatabaseManagement", "Sync", "Settings");
+        settings.Theme = NormalizeChoice(settings.Theme, "system", "system", "light", "dark", "amoled", "high-contrast");
+        settings.AccentPreset = NormalizeChoice(
+            settings.AccentPreset,
+            "default",
+            "default",
+            "ocean",
+            "sunset",
+            "forest",
+            "purple",
+            "catppuccin-latte",
+            "catppuccin-mocha");
+        settings.InterfaceScalePercent = Clamp(settings.InterfaceScalePercent == 0 ? 100 : settings.InterfaceScalePercent, 85, 135);
+        settings.LocalAutoBackupDirectory ??= "";
+        settings.LocalAutoBackupRetentionCount = Clamp(settings.LocalAutoBackupRetentionCount == 0 ? 10 : settings.LocalAutoBackupRetentionCount, 1, 100);
+        settings.SkippedUpdateVersion ??= "";
+        settings.StartupSection = NormalizeChoice(settings.StartupSection, "Passwords", "Passwords", "Notes", "Totp", "Passkeys", "Cards", "Generator", "Archive", "RecycleBin", "SecurityAnalysis", "Mdbx", "DatabaseManagement", "Sync", "Settings");
         settings.SyncConflictStrategy = NormalizeChoice(settings.SyncConflictStrategy, "ask", "ask", "local-wins", "remote-wins");
         settings.PasswordSortOrder = NormalizeChoice(settings.PasswordSortOrder, "updated-desc", "updated-desc", "title-asc", "website-asc", "username-asc", "created-desc", "favorites-first");
         settings.AutoLockMinutes = Clamp(settings.AutoLockMinutes, 1, 120);

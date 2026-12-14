@@ -12,7 +12,7 @@ public sealed partial class BitwardenJsonImporter
         var history = MapPasswordHistory(item, sourceModelId);
         var entry = type == 5
             ? MapSshKey(item, metadata, sourceModelId)
-            : MapLogin(item, metadata, sourceModelId, specialFields);
+            : MapLogin(item, metadata, sourceModelId, specialFields, fields);
         AddAttachmentMetadataFields(item, sourceModelId, fields);
         return new PasswordMapping(entry, fields, history);
     }
@@ -21,10 +21,12 @@ public sealed partial class BitwardenJsonImporter
         JsonElement item,
         SourceMetadata metadata,
         long sourceModelId,
-        IReadOnlyDictionary<string, string> specialFields)
+        IReadOnlyDictionary<string, string> specialFields,
+        List<CustomField> fields)
     {
         var login = GetObject(item, "login");
         var websites = new List<string>();
+        var urlRules = new List<PasswordUrlRules.UrlRule>();
         var appPackageName = specialFields.GetValueOrDefault("appPackageName", "");
         if (login is { } loginValue)
         {
@@ -46,9 +48,27 @@ public sealed partial class BitwardenJsonImporter
                     else if (!string.IsNullOrWhiteSpace(uri) && !websites.Contains(uri, StringComparer.OrdinalIgnoreCase))
                     {
                         websites.Add(uri);
+                        int? match = uriElement.TryGetProperty("match", out var matchProp) &&
+                                     matchProp.ValueKind == JsonValueKind.Number &&
+                                     matchProp.TryGetInt32(out var matchVal)
+                            ? matchVal
+                            : null;
+                        urlRules.Add(new PasswordUrlRules.UrlRule(uri, PasswordUrlRules.FromBitwardenMatch(match)));
                     }
                 }
             }
+        }
+
+        if (urlRules.Any(rule => rule.Mode != PasswordUrlRules.MatchMode.Default) &&
+            !fields.Any(f => string.Equals(f.Title, PasswordUrlRules.FieldTitle, StringComparison.Ordinal)))
+        {
+            fields.Add(new CustomField
+            {
+                EntryId = sourceModelId,
+                Title = PasswordUrlRules.FieldTitle,
+                Value = PasswordUrlRules.Encode(urlRules),
+                SortOrder = fields.Count
+            });
         }
 
         var isSshCompatibilityEntry = string.Equals(

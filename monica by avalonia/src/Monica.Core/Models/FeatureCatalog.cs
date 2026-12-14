@@ -16,7 +16,6 @@ public static class FeatureCatalog
         new("generator", "Generator", "Password and passphrase generation.", PlatformFeatureStatus.Available),
         new("import-export", "Import / Export", "Monica JSON, CSV, Bitwarden JSON, KeePass KDBX and Aegis-oriented pipelines.", PlatformFeatureStatus.Available),
         new("trash", "Recycle Bin", "Soft-delete and restore flows.", PlatformFeatureStatus.Available),
-        new("timeline", "Timeline", "Operation log and rollback metadata.", PlatformFeatureStatus.Available),
         new("categories", "Folders", "Local categories plus KeePass, Bitwarden and MDBX ownership metadata.", PlatformFeatureStatus.Available),
         new("customization", "Personalization", "Page, card, icon and list customization entry points.", PlatformFeatureStatus.DesktopEquivalent),
         new("plus", "Monica Plus", "Subscription/status page shell for parity with mobile.", PlatformFeatureStatus.DesktopEquivalent),
