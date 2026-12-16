@@ -74,6 +74,114 @@ public sealed class BitwardenCipherPayloadBuilderTests
     }
 
     [Fact]
+    public void Passkey_creation_date_uses_plain_iso_timestamp_while_credentials_stay_encrypted()
+    {
+        using var key = TestKey();
+        var entry = LoginEntry();
+        entry.PasskeyBindings = DecoderShapedPasskeys();
+
+        var json = BitwardenCipherPayloadBuilder.BuildLoginCipher(entry, key);
+        using var document = JsonDocument.Parse(json);
+        var passkey = document.RootElement
+            .GetProperty("login")
+            .GetProperty("fido2Credentials")[0];
+
+        Assert.Equal("2026-03-04T05:06:07.000Z", passkey.GetProperty("creationDate").GetString());
+        foreach (var encryptedField in new[]
+                 {
+                     "credentialId", "keyType", "keyAlgorithm", "keyCurve", "keyValue", "rpId",
+                     "rpName", "counter", "userHandle", "userName", "userDisplayName", "discoverable"
+                 })
+        {
+            Assert.StartsWith("2.", passkey.GetProperty(encryptedField).GetString(), StringComparison.Ordinal);
+        }
+    }
+
+    [Theory]
+    [InlineData("2026-03-04T05:06:07Z", "2026-03-04T05:06:07.000Z")]
+    [InlineData("2026-03-04T05:06:07.123Z", "2026-03-04T05:06:07.123Z")]
+    [InlineData("2026-03-04T05:06:07.1234567Z", "2026-03-04T05:06:07.123Z")]
+    public void Passkey_decoder_accepts_bitwarden_plain_creation_date_formats(
+        string wireCreationDate,
+        string expectedCreationDate)
+    {
+        using var key = TestKey();
+        var dto = new VaultSyncDto
+        {
+            Profile = new VaultProfileDto { Id = "user-1", Name = "Bitwarden Wire" },
+            Ciphers =
+            [
+                new VaultCipherDto
+                {
+                    Id = "cipher-1",
+                    Type = 1,
+                    Name = BitwardenCipherStringCrypto.EncryptString(Title, key),
+                    RevisionDate = "2026-03-04T05:06:07.000Z",
+                    Login = new VaultLoginDto
+                    {
+                        Fido2Credentials =
+                        [
+                            new VaultFido2CredentialDto
+                            {
+                                CredentialId = BitwardenCipherStringCrypto.EncryptString(PasskeyId, key),
+                                KeyType = BitwardenCipherStringCrypto.EncryptString("public-key", key),
+                                KeyAlgorithm = BitwardenCipherStringCrypto.EncryptString("ECDSA", key),
+                                KeyCurve = BitwardenCipherStringCrypto.EncryptString("P-256", key),
+                                KeyValue = BitwardenCipherStringCrypto.EncryptString(PasskeyPublicKey, key),
+                                RpId = BitwardenCipherStringCrypto.EncryptString(PasskeyRpId, key),
+                                Counter = BitwardenCipherStringCrypto.EncryptString("0", key),
+                                Discoverable = BitwardenCipherStringCrypto.EncryptString("true", key),
+                                CreationDate = wireCreationDate
+                            }
+                        ]
+                    }
+                }
+            ]
+        };
+
+        var decoded = new BitwardenCipherDecoder(key).Decode(dto, HistoryAt).DecodedCiphers.Single();
+        using var document = JsonDocument.Parse(decoded.Password!.PasskeyBindings);
+        Assert.Equal(expectedCreationDate, document.RootElement[0].GetProperty("creationDate").GetString());
+    }
+
+    [Fact]
+    public void Passkey_invalid_creation_date_refuses_both_decode_and_encode()
+    {
+        using var key = TestKey();
+        var entry = LoginEntry();
+        entry.PasskeyBindings = DecoderShapedPasskeys().Replace("2026-03-04T05:06:07.000Z", "not-a-date");
+        Assert.Throws<BitwardenProtocolException>(
+            () => BitwardenCipherPayloadBuilder.BuildLoginCipher(entry, key));
+
+        var dto = new VaultSyncDto
+        {
+            Profile = new VaultProfileDto { Id = "user-1", Name = "Invalid Date" },
+            Ciphers =
+            [
+                new VaultCipherDto
+                {
+                    Id = "cipher-1",
+                    Type = 1,
+                    Name = BitwardenCipherStringCrypto.EncryptString(Title, key),
+                    RevisionDate = "2026-03-04T05:06:07.000Z",
+                    Login = new VaultLoginDto
+                    {
+                        Fido2Credentials =
+                        [
+                            new VaultFido2CredentialDto
+                            {
+                                CredentialId = BitwardenCipherStringCrypto.EncryptString(PasskeyId, key),
+                                CreationDate = "not-a-date"
+                            }
+                        ]
+                    }
+                }
+            ]
+        };
+        Assert.Throws<BitwardenProtocolException>(() => new BitwardenCipherDecoder(key).Decode(dto, HistoryAt));
+    }
+
+    [Fact]
     public void Api_key_login_cipher_round_trips_marker_and_login_type()
     {
         using var key = TestKey();

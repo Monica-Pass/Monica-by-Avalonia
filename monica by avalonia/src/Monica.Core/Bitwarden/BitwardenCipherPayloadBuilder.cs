@@ -260,7 +260,7 @@ public static partial class BitwardenCipherPayloadBuilder
                     UserDisplayName = EncryptOptionalOrNull(ReadPasskeyField(credential, "userDisplayName"), key),
                     RpName = EncryptOptionalOrNull(ReadPasskeyField(credential, "rpName"), key),
                     Discoverable = EncryptOptionalOrNull(ReadPasskeyField(credential, "discoverable"), key),
-                    CreationDate = EncryptOptionalOrNull(ReadPasskeyField(credential, "creationDate"), key)
+                    CreationDate = FormatOptionalPasskeyDate(ReadPasskeyField(credential, "creationDate"))
                 });
             }
         }
@@ -317,6 +317,25 @@ public static partial class BitwardenCipherPayloadBuilder
 
     private static string? EncryptOptionalOrNull(string value, BitwardenSymmetricKey key) =>
         string.IsNullOrEmpty(value) ? null : BitwardenCipherStringCrypto.EncryptString(value, key);
+
+    private static string? FormatOptionalPasskeyDate(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        if (!DateTimeOffset.TryParse(
+                value,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.RoundtripKind | DateTimeStyles.AllowWhiteSpaces,
+                out var parsed))
+        {
+            throw new BitwardenProtocolException("Monica's stored passkey bindings are malformed.");
+        }
+
+        return FormatDate(parsed);
+    }
 
     private static List<FieldRequestDto>? BuildFields(
         IReadOnlyList<CustomField> customFields,
