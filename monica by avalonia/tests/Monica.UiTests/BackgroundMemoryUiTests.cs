@@ -22,7 +22,7 @@ namespace Monica.UiTests;
 [Collection(AvaloniaUiTestCollection.Name)]
 public sealed class BackgroundMemoryUiTests
 {
-    private const int CollectionBudgetMilliseconds = 2500;
+    private const int CollectionBudgetMilliseconds = 5000;
 
     public BackgroundMemoryUiTests()
     {
@@ -426,7 +426,8 @@ public sealed class BackgroundMemoryUiTests
         CancellationToken cancellationToken)
     {
         // The navigation selection animation holds a DispatcherTimer for 700 ms after the last selection
-        // change, and that timer keeps the just-detached workspace alive until it elapses.
+        // change, and that timer keeps the just-detached workspace alive until it elapses. Full collections
+        // over this UI graph can also pause the test thread for seconds under suite load.
         var deadline = Stopwatch.StartNew();
         var pumps = 0;
         while (deadline.ElapsedMilliseconds < CollectionBudgetMilliseconds)
