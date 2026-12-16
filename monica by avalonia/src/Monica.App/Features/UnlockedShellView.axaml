@@ -8,22 +8,16 @@
              x:DataType="vm:MainWindowViewModel">
 
     <Grid>
-        <!-- Fifteen destinations are too many to tell apart by glyph alone, so a window with room
-             for it shows the labelled, grouped pane (the Windows navigation pattern) and narrower
-             windows fall back to the icon rail. The threshold is set by the densest page, Sync's
-             KeePass import (its own 260px menu, a 320px browse rail and a detail pane): below
-             1400px the labelled pane costs that page its list. The rail never collapses to a bare
-             hamburger: the window's minimum width always leaves room for it. -->
+        <!-- The KeePass import page is the densest workspace; keep the labelled pane collapsed
+             until 1400px so the entry list retains its minimum visible rows. -->
         <fa:FANavigationView x:Name="VaultNavigationView"
                              PaneDisplayMode="Auto"
-                             CompactModeThresholdWidth="0"
-                             ExpandedModeThresholdWidth="1400"
                              IsBackButtonVisible="False"
                              IsSettingsVisible="False"
                              CompactPaneLength="48"
                              OpenPaneLength="220"
-                             CompactModeThresholdWidth="680"
-                             ExpandedModeThresholdWidth="920"
+                             CompactModeThresholdWidth="0"
+                             ExpandedModeThresholdWidth="1400"
                              Background="Transparent"
                              SelectionChanged="NavigationView_OnSelectionChanged"
                              ItemInvoked="NavigationView_OnItemInvoked">

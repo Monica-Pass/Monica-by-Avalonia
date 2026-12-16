@@ -27,7 +27,6 @@
                                 <TextBlock Text="{Binding OpenRepositoryText}" />
                             </StackPanel>
                         </Button>
-                    </StackPanel>
                 </fa:FASettingsExpanderItem.Footer>
             </fa:FASettingsExpanderItem>
             <fa:FASettingsExpander Header="{Binding OpenSourceLicensesTitle}" Description="{Binding OpenSourceLicensesDescription}">

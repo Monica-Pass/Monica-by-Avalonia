@@ -76,8 +76,9 @@
                         </StackPanel>
                         <ProgressBar IsVisible="{Binding IsChangingMasterPassword}" IsIndeterminate="True" />
                     </StackPanel>
-                </StackPanel>
-            </Border>
-        </Border>
+                </fa:FASettingsExpanderItem.Footer>
+            </fa:FASettingsExpanderItem>
+        </StackPanel>
+    </Border>
     </StackPanel>
 </UserControl>
