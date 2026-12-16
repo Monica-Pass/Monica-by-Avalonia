@@ -116,8 +116,8 @@ jobs:
           --configuration Release
           --filter FullyQualifiedName~SingleInstanceGateTests
 
-  # Linux and macOS ship from the Build workflow, but the artifact smoke only exercises CLI commands.
-  # Run the full non-performance test suites on Linux to cover the desktop runtime.
+  # Linux and macOS ship from the Build workflow; the artifact smoke only exercises CLI commands,
+  # so this job also runs the desktop test suites on Linux. Commercial gates remain on Windows.
   linux:
     name: Linux build and tests
     runs-on: ubuntu-latest
@@ -187,11 +187,12 @@ jobs:
 
       - name: Headless UI tests
         working-directory: ${{ env.PROJECT_DIR }}
-        run: >
-          dotnet tests/Monica.UiTests/bin/Release/net10.0/Monica.UiTests.dll
-          -filter "/[Category!=perf-budget]"
-          -reporter quiet -noColor
-          -trx TestResults/Monica.UiTests/Monica.UiTests.trx
+        run: |
+          mkdir -p TestResults/Monica.UiTests
+          dotnet tests/Monica.UiTests/bin/Release/net10.0/Monica.UiTests.dll \
+            -filter "/[Category!=perf-budget]" \
+            -reporter quiet -noColor \
+            -trx TestResults/Monica.UiTests/Monica.UiTests.trx
 
       - name: Upload test results
         if: always()

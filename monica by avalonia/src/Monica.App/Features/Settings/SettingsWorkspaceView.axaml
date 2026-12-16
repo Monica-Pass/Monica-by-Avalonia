@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ic="using:FluentIcons.Avalonia" xmlns:local="using:Monica.App" xmlns:settings="using:Monica.App.Features.Settings" xmlns:vm="using:Monica.App.ViewModels" x:Class="Monica.App.Features.Settings.SettingsWorkspaceView" x:DataType="vm:MainWindowViewModel">
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ic="using:FluentIcons.Avalonia" xmlns:local="using:Monica.App" xmlns:settings="using:Monica.App.Features.Settings" xmlns:vm="using:Monica.App.ViewModels" x:Class="Monica.App.Features.Settings.SettingsWorkspaceView" x:DataType="vm:MainWindowViewModel">
     <UserControl.Styles>
         <StyleInclude Source="/Features/Settings/SettingsStyles.axaml" />
     </UserControl.Styles>
@@ -66,8 +66,15 @@
                     </StackPanel>
                 </ScrollViewer>
             </Border>
-            <ScrollViewer x:Name="SettingsContentRegion" Grid.Column="1" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" ClipToBounds="True">
-                <settings:SettingsPageHostView x:Name="SettingsPageHost" HorizontalAlignment="Stretch" Margin="24,20,24,24" />
+            <ScrollViewer x:Name="SettingsContentRegion" Grid.Column="1" HorizontalScrollBarVisibility="Disabled" ClipToBounds="True">
+                <!-- Left-aligned next to the sidebar and capped, the way desktop settings read; a
+                     centred column left a gutter wider than the sidebar on every wide window. -->
+                <Grid Margin="40,28,32,40">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MaxWidth="880" />
+                    </Grid.ColumnDefinitions>
+                    <settings:SettingsPageHostView x:Name="SettingsPageHost" HorizontalAlignment="Stretch" />
+                </Grid>
             </ScrollViewer>
         </Grid>
     </Grid>

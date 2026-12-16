@@ -13,9 +13,12 @@
             <Grid x:Name="SecurityHeaderGrid" RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="12" RowSpacing="12">
                 <StackPanel MinWidth="0" VerticalAlignment="Top" Spacing="2">
                     <TextBlock Classes="workspacePageTitle" Text="{Binding L.SecurityAnalysis}" />
+                    <!-- Left-aligned: a capped, stretched block is centred in a wide column, which
+                         left the subtitle floating to the right of the page title. -->
                     <TextBlock Classes="workspacePageSubtitle"
                                Text="{Binding L.SecurityAnalysisSubtitle}"
                                MaxWidth="760"
+                               HorizontalAlignment="Left"
                                TextWrapping="Wrap" />
                 </StackPanel>
                 <views:SecurityAnalysisCommandBarView x:Name="SecurityAnalysisCommandBar" Grid.Column="1" MinWidth="280" />
