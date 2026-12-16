@@ -72,8 +72,24 @@ internal sealed partial class BitwardenCipherDecoder
             userName = DecryptOptional(item.UserName, key),
             userDisplayName = DecryptOptional(item.UserDisplayName, key),
             discoverable = DecryptOptional(item.Discoverable, key),
-            creationDate = DecryptOptional(item.CreationDate, key)
+            creationDate = DecodePasskeyCreationDate(item.CreationDate)
         });
         return JsonSerializer.Serialize(decoded, BitwardenHttpContent.JsonOptions);
+    }
+
+    private static string DecodePasskeyCreationDate(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return "";
+        }
+
+        return DateTimeOffset.TryParse(
+            value,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.RoundtripKind | DateTimeStyles.AllowWhiteSpaces,
+            out var parsed)
+            ? parsed.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture)
+            : throw new BitwardenProtocolException("Bitwarden passkey contains an invalid creation date.");
     }
 }
