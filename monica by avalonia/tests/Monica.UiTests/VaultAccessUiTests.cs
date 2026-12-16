@@ -41,7 +41,7 @@ public sealed class VaultAccessUiTests
         Assert.NotNull(submit);
         Assert.True(submit.IsDefault);
 
-        var xaml = File.ReadAllText(FindUnlockFeatureFile("UnlockView.axaml"));
+        var xaml = File.ReadAllText(FindUnlockFeatureFile("UnlockStyles.axaml"));
         Assert.Contains("<Setter Property=\"MinHeight\" Value=\"44\" />", xaml, StringComparison.Ordinal);
         Assert.Contains("<Setter Property=\"Width\" Value=\"44\" />", xaml, StringComparison.Ordinal);
     }
@@ -78,7 +78,7 @@ public sealed class VaultAccessUiTests
     [Fact]
     public void Disabled_unlock_submit_declares_readable_semantic_tokens()
     {
-        var xaml = File.ReadAllText(FindUnlockFeatureFile("UnlockView.axaml"));
+        var xaml = File.ReadAllText(FindUnlockFeatureFile("UnlockStyles.axaml"));
 
         Assert.Contains("Button.unlockPrimaryCommand:disabled TextBlock", xaml, StringComparison.Ordinal);
         Assert.Contains("ControlFillColorSecondaryBrush", xaml, StringComparison.Ordinal);
