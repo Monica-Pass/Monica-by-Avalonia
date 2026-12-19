@@ -4,11 +4,13 @@ The Monica desktop browser bridge is a versioned, authenticated HTTP protocol ex
 
 ## Trust boundary
 
-The browser supplies the active tab URL to the extension service worker. The service worker derives the target origin from `sender.tab.url`; content scripts cannot choose it. Monica accepts only HTTPS target origins and returns credentials whose stored website host is equal to, or a parent domain of, the requested host.
+The official extension service worker resolves the active tab, selected frame and current document through browser APIs. It derives the target origin from that verified frame, not a content-script supplied URL. Monica accepts only HTTPS target origins and returns credentials whose stored website host is equal to, or a parent domain of, the requested host.
 
 The bridge token authorizes the installed extension for the current unlocked vault session. The token is a 256-bit random base64url value. It is never persisted by Monica and is revoked when the vault locks, browser integration is disabled, the listening port changes, Monica exits, or Monica restarts.
 
-The extension stores the paired token in its private `chrome.storage.local` area. A revoked token has no value because a new token is generated whenever the bridge starts.
+The official Monica-for-Extension client stores the paired token only in trusted-context `chrome.storage.session`, never in local/sync storage or vault backups. Disconnecting or detecting a revoked token removes it; a browser-session restart clears it. A revoked token has no value because a new token is generated whenever the bridge starts. The bearer token and extension origin are not a defense against malicious processes running as the same OS user.
+
+Pair through the official extension's **Settings and backup > Connect to Monica Desktop** page using the desktop port (default `49152`) and temporary token. Both vaults must be unlocked. Popup and inline menus receive only summaries marked as Desktop; secrets remain in the worker until an explicit fill sends the selected username and password to the verified document. The extension never submits the form, imports desktop items, writes back, or uses desktop TOTP and Passkeys. Firefox is unsupported for v1.
 
 ## Transport
 
@@ -16,12 +18,17 @@ The extension stores the paired token in its private `chrome.storage.local` area
 - Configurable port: `1024` through `65535`
 - Maximum request headers: 16 KiB
 - Maximum request body: 8 KiB
+- Maximum serialized credential response: 64 KiB (65,536 UTF-8 bytes, including the JSON envelope and escaping)
 - Request timeout: 5 seconds
 - Maximum concurrent clients: 4
 - Cache policy: `Cache-Control: no-store`
-- Browser callers: `chrome-extension://`, `moz-extension://`, or `ms-browser-extension://` origins
+- Browser callers: only the exact origin `chrome-extension://lebnfedmijifofonogjdphpojihgohmc`
 
 Every authenticated request uses `Authorization: Bearer <session-token>`. Token comparison uses fixed-time byte comparison.
+
+The allowed caller ID is derived from the fixed public `key` in `Monica-for-Extension/public/manifest.json`: SHA-256 of the base64-decoded public key, taking its first 16 bytes and mapping each hexadecimal digit `0`–`f` to `a`–`p`. Chrome and Chromium-based Edge both use the resulting `chrome-extension://` origin. Other extension IDs, Firefox `moz-extension://` origins, legacy `ms-browser-extension://` origins, and origins with added paths or ports are not allowed. There is no wildcard or production bypass.
+
+Allowed origins retain CORS support for `POST` and `OPTIONS`, with `Authorization` and `Content-Type` allowed headers and `Vary: Origin`. Preflight does not require a bearer token; actual requests do. Missing or unsupported caller origins receive HTTP 403 with `{"error":"extension_origin_required"}` and no `Access-Control-Allow-Origin` header.
 
 ## Endpoints
 
@@ -63,6 +70,8 @@ Successful responses contain only fields required for login selection and fillin
 ```
 
 Deleted and archived entries are excluded. Notes, custom fields, attachments, passkeys, TOTP seeds, card data, and password history are never returned.
+
+The complete serialized successful response must not exceed 65,536 UTF-8 bytes. Responses exactly at the limit are allowed. If the complete result would exceed the limit, the bridge returns HTTP 413 (`Payload Too Large`) with only `{"error":"credential_response_too_large"}` instead of any credentials. Results are never truncated or partially returned. The error retains CORS headers for the allowed caller and `Cache-Control: no-store`, and contains no exception details.
 
 ## Rejection rules
 

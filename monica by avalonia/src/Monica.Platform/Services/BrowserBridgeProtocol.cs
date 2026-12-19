@@ -9,6 +9,10 @@ internal static class BrowserBridgeProtocol
 {
     private const int MaxHeaderBytes = 16 * 1024;
     private const int MaxBodyBytes = 8 * 1024;
+    private const int MaxCredentialResponseBytes = 64 * 1024;
+    // Chromium maps the first 128 SHA-256 bits of the manifest public key to a-p.
+    // Chrome and Chromium Edge both use this origin for the official extension.
+    private const string OfficialExtensionOrigin = "chrome-extension://lebnfedmijifofonogjdphpojihgohmc";
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(5);
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -97,7 +101,10 @@ internal static class BrowserBridgeProtocol
         }
 
         var credentials = await queryCredentials(webOrigin, cancellationToken);
-        return BrowserBridgeResponse.Json(200, new BrowserBridgeQueryResponse(credentials), extensionOrigin);
+        var response = BrowserBridgeResponse.Json(200, new BrowserBridgeQueryResponse(credentials), extensionOrigin);
+        return response.Body.Length <= MaxCredentialResponseBytes
+            ? response
+            : BrowserBridgeResponse.Error(413, "credential_response_too_large", extensionOrigin);
     }
 
     private static bool HasValidBearerToken(IReadOnlyDictionary<string, string> headers, string expected)
@@ -116,18 +123,13 @@ internal static class BrowserBridgeProtocol
     private static bool TryGetExtensionOrigin(IReadOnlyDictionary<string, string> headers, out string origin)
     {
         origin = "";
-        if (!headers.TryGetValue("origin", out var value) || !Uri.TryCreate(value, UriKind.Absolute, out var uri))
+        if (!headers.TryGetValue("origin", out var value) ||
+            !string.Equals(value, OfficialExtensionOrigin, StringComparison.Ordinal))
         {
             return false;
         }
 
-        if (uri.Scheme is not ("chrome-extension" or "moz-extension" or "ms-browser-extension") ||
-            string.IsNullOrWhiteSpace(uri.Host))
-        {
-            return false;
-        }
-
-        origin = uri.GetLeftPart(UriPartial.Authority);
+        origin = OfficialExtensionOrigin;
         return true;
     }
 
