@@ -1,6 +1,6 @@
 # Browser Bridge Protocol
 
-The Monica desktop browser bridge is a versioned, authenticated HTTP protocol exposed only on the IPv4 loopback interface. Version 1 supports Chrome and Edge Manifest V3 extensions.
+The Monica desktop browser bridge is a versioned, authenticated HTTP protocol exposed only on the IPv4 loopback interface. Version 2 supports Chrome and Edge Manifest V3 extensions.
 
 ## Trust boundary
 
@@ -10,7 +10,7 @@ The bridge token authorizes the installed extension for the current unlocked vau
 
 The official Monica-for-Extension client stores the paired token only in trusted-context `chrome.storage.session`, never in local/sync storage or vault backups. Disconnecting or detecting a revoked token removes it; a browser-session restart clears it. A revoked token has no value because a new token is generated whenever the bridge starts. The bearer token and extension origin are not a defense against malicious processes running as the same OS user.
 
-Pair through the official extension's **Settings and backup > Connect to Monica Desktop** page using the desktop port (default `49152`) and temporary token. Both vaults must be unlocked. Popup and inline menus receive only summaries marked as Desktop; secrets remain in the worker until an explicit fill sends the selected username and password to the verified document. The extension never submits the form, imports desktop items, writes back, or uses desktop TOTP and Passkeys. Firefox is unsupported for v1.
+Pair through the official extension's **Settings and backup > Connect to Monica Desktop** page using the desktop port (default `49152`) and temporary token. Both vaults must be unlocked. Popup and inline menus receive only summaries marked as Desktop; the worker requests one password only after an explicit selection and sends the selected username and password to the verified document. The extension never submits the form, imports desktop items, writes back, or uses desktop TOTP and Passkeys. Firefox is unsupported.
 
 ## Transport
 
@@ -30,7 +30,29 @@ The allowed caller ID is derived from the fixed public `key` in `Monica-for-Exte
 
 Allowed origins retain CORS support for `POST` and `OPTIONS`, with `Authorization` and `Content-Type` allowed headers and `Vary: Origin`. Preflight does not require a bearer token; actual requests do. Missing or unsupported caller origins receive HTTP 403 with `{"error":"extension_origin_required"}` and no `Access-Control-Allow-Origin` header.
 
-## Endpoints
+## Version 2 endpoints
+
+The current extension requires v2. A v1-only desktop returns HTTP 404 for the session check and the extension prompts the user to update.
+
+### `POST /v2/session/check`
+
+Validates the session without reading vault records and returns `{"ready":true,"protocolVersion":2}`.
+
+### `POST /v2/credentials/query`
+
+Send `{"origin":"https://accounts.example.com"}` as JSON. Each item has exactly four fields.
+
+```json
+{"items":[{"id":7,"title":"Example","username":"person@example.com","website":"https://example.com"}]}
+```
+
+### `POST /v2/credentials/read`
+
+On explicit selection send `{"origin":"https://accounts.example.com","id":7}` as JSON. The ID must be a positive JavaScript safe integer. The desktop matches the current unlocked vault against the origin again and returns the selected item with its password in the same envelope. Missing or ambiguous matches return `{"items":[]}`. Both v2 responses use the same 64 KiB limit as v1.
+
+## Legacy version 1 endpoints
+
+These endpoints remain available to existing clients. The current extension never calls them.
 
 ### `POST /v1/session/check`
 

@@ -264,7 +264,7 @@ MDBX 当作普通 SQLite 表直接改写。
 
 浏览器联动使用独立的正式项目 [Monica for Extension](https://github.com/Monica-Pass/Monica-for-Extension)，不再安装单独的示例插件。Windows Chrome/Edge 解锁扩展后，在「设置与备份 → 连接 Monica 桌面端」填写桌面端提供的端口与临时令牌，即可在 HTTPS 登录页选择「桌面端」账号，只读填写用户名和密码。
 
-双方都需解锁；锁定、重启或更改桌面桥接设置后重新配对。扩展令牌仅保留在浏览器会话内，不同步、不回写、不自动提交。正式扩展 ID、安全边界与请求限制见[浏览器桥接协议](docs/browser-bridge-protocol.md)。Firefox 暂不支持此联动。
+双方都需解锁。桥接协议 v2 仅向扩展返回候选摘要，点击后才发送所选账号的密码。锁定、重启或更改桌面桥接设置后重新配对。扩展令牌仅保留在浏览器会话内，不同步、不回写、不自动提交。正式扩展 ID、安全边界与请求限制见[浏览器桥接协议](docs/browser-bridge-protocol.md)。Firefox 暂不支持此联动。
 
 ## 项目关系
 

@@ -46,6 +46,56 @@ public sealed class BrowserBridgeServiceTests
     }
 
     [Fact]
+    public async Task V2_lists_summaries_and_only_reads_one_current_origin_match()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var port = ReservePort();
+        using var service = new WindowsBrowserBridgeService(new PlatformIntegrationService());
+        const string site = "https://example.com";
+        const string read = "/v2/credentials/read";
+        var entries = new List<BrowserBridgeCredential>
+        {
+            new(7, "First", "one", new string('a', 65536), site),
+            new(8, "Second", "two", "selected", site)
+        };
+        var queries = 0;
+        Assert.True(service.TryStart(port, (origin, _) =>
+        {
+            queries++;
+            return Task.FromResult<IReadOnlyList<BrowserBridgeCredential>>(origin.Host == "example.com" ? entries : []);
+        }));
+        var token = service.SessionToken;
+        using var session = await SendRequestAsync(port, token, "/v2/session/check");
+        using var sessionBody = JsonDocument.Parse(await session.Content.ReadAsStringAsync());
+        Assert.Equal(2, sessionBody.RootElement.GetProperty("protocolVersion").GetInt32());
+        using var missing = await SendQueryAsync(port, token, site, path: read);
+        using var invalid = await SendQueryAsync(port, token, site, path: read, id: 0);
+        using var unauthorized = await SendQueryAsync(port, "invalid", site, path: read, id: 8);
+        Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, unauthorized.StatusCode);
+        Assert.Equal(0, queries);
+
+        using var list = await SendQueryAsync(port, token, site, path: "/v2/credentials/query");
+        using var summaries = JsonDocument.Parse(await list.Content.ReadAsStringAsync());
+        var items = summaries.RootElement.GetProperty("items");
+        Assert.Equal(2, items.GetArrayLength());
+        Assert.All(items.EnumerateArray(), item => Assert.False(item.TryGetProperty("password", out _)));
+        using var selected = await SendQueryAsync(port, token, site, path: read, id: 8);
+        using var body = JsonDocument.Parse(await selected.Content.ReadAsStringAsync());
+        var item = Assert.Single(body.RootElement.GetProperty("items").EnumerateArray());
+        Assert.Equal(8, item.GetProperty("id").GetInt64());
+        Assert.Equal("selected", item.GetProperty("password").GetString());
+        using var oversized = await SendQueryAsync(port, token, site, path: read, id: 7);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, oversized.StatusCode);
+        using var unrelated = await SendQueryAsync(port, token, "https://other.example", path: read, id: 8);
+        Assert.Equal("{\"items\":[]}", await unrelated.Content.ReadAsStringAsync());
+        entries.RemoveAt(1);
+        using var deleted = await SendQueryAsync(port, token, site, path: read, id: 8);
+        Assert.Equal("{\"items\":[]}", await deleted.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task Bridge_rejects_invalid_token_extension_origin_and_insecure_target()
     {
         if (!OperatingSystem.IsWindows()) return;
@@ -101,6 +151,9 @@ public sealed class BrowserBridgeServiceTests
     [Theory]
     [InlineData("/v1/session/check")]
     [InlineData("/v1/credentials/query")]
+    [InlineData("/v2/session/check")]
+    [InlineData("/v2/credentials/query")]
+    [InlineData("/v2/credentials/read")]
     public async Task Official_origin_preflight_preserves_cors(string path)
     {
         if (!OperatingSystem.IsWindows()) return;
@@ -178,16 +231,19 @@ public sealed class BrowserBridgeServiceTests
         int port,
         string token,
         string targetOrigin,
-        string? extensionOrigin = OfficialExtensionOrigin)
+        string? extensionOrigin = OfficialExtensionOrigin,
+        string path = "/v1/credentials/query",
+        long? id = null)
     {
         using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"http://127.0.0.1:{port}/v1/credentials/query");
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"http://127.0.0.1:{port}{path}");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         if (extensionOrigin is not null)
         {
             request.Headers.TryAddWithoutValidation("Origin", extensionOrigin);
         }
-        request.Content = new StringContent(JsonSerializer.Serialize(new { origin = targetOrigin }), Encoding.UTF8, "application/json");
+        var body = id is null ? JsonSerializer.Serialize(new { origin = targetOrigin }) : JsonSerializer.Serialize(new { origin = targetOrigin, id });
+        request.Content = new StringContent(body, Encoding.UTF8, "application/json");
         return await client.SendAsync(request);
     }
 

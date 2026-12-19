@@ -73,7 +73,8 @@ internal static class BrowserBridgeProtocol
         }
 
         if (request.Method != "POST" ||
-            request.Path is not ("/v1/session/check" or "/v1/credentials/query"))
+            request.Path is not ("/v1/session/check" or "/v1/credentials/query" or
+                "/v2/session/check" or "/v2/credentials/query" or "/v2/credentials/read"))
         {
             return BrowserBridgeResponse.Error(404, "not_found", extensionOrigin);
         }
@@ -83,9 +84,10 @@ internal static class BrowserBridgeProtocol
             return BrowserBridgeResponse.Error(401, "unauthorized", extensionOrigin);
         }
 
-        if (request.Path == "/v1/session/check")
+        if (request.Path is "/v1/session/check" or "/v2/session/check")
         {
-            return BrowserBridgeResponse.Json(200, new { ready = true, protocolVersion = 1 }, extensionOrigin);
+            var protocolVersion = request.Path == "/v2/session/check" ? 2 : 1;
+            return BrowserBridgeResponse.Json(200, new { ready = true, protocolVersion }, extensionOrigin);
         }
 
         if (!request.Headers.TryGetValue("content-type", out var contentType) ||
@@ -100,8 +102,29 @@ internal static class BrowserBridgeProtocol
             return BrowserBridgeResponse.Error(400, "https_origin_required", extensionOrigin);
         }
 
+        if (request.Path == "/v2/credentials/read" && query.Id is null or <= 0 or > 9007199254740991L)
+        {
+            return BrowserBridgeResponse.Error(400, "invalid_credential_id", extensionOrigin);
+        }
+
         var credentials = await queryCredentials(webOrigin, cancellationToken);
-        var response = BrowserBridgeResponse.Json(200, new BrowserBridgeQueryResponse(credentials), extensionOrigin);
+        cancellationToken.ThrowIfCancellationRequested();
+        object result;
+        if (request.Path == "/v2/credentials/query")
+        {
+            result = new { items = credentials.Select(item => new { item.Id, item.Title, item.Username, item.Website }) };
+        }
+        else if (request.Path == "/v2/credentials/read")
+        {
+            var selected = credentials.Where(item => item.Id == query.Id).Take(2).ToArray();
+            result = new BrowserBridgeQueryResponse(selected.Length == 1 ? selected : []);
+        }
+        else
+        {
+            result = new BrowserBridgeQueryResponse(credentials);
+        }
+
+        var response = BrowserBridgeResponse.Json(200, result, extensionOrigin);
         return response.Body.Length <= MaxCredentialResponseBytes
             ? response
             : BrowserBridgeResponse.Error(413, "credential_response_too_large", extensionOrigin);
@@ -148,6 +171,6 @@ internal static class BrowserBridgeProtocol
         return true;
     }
 
-    private sealed record BrowserBridgeQuery(string Origin);
+    private sealed record BrowserBridgeQuery(string Origin, long? Id = null);
     private sealed record BrowserBridgeQueryResponse(IReadOnlyList<BrowserBridgeCredential> Items);
 }
